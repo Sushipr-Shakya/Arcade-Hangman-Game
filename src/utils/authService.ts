@@ -57,12 +57,12 @@ export const AuthService = {
     }
   },
 
-  // Register a new user and merge guest progress if applicable
-  async register(username: string, password: string, guestStats?: UserStats, guestAchievements?: string[]): Promise<UserSession> {
+  // Register a new user
+  async register(username: string, password: string): Promise<UserSession> {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, guestStats, guestAchievements })
+      body: JSON.stringify({ username, password })
     });
 
     const data = await res.json();
@@ -75,11 +75,11 @@ export const AuthService = {
   },
 
   // Login
-  async login(username: string, password: string, guestStats?: UserStats, guestAchievements?: string[]): Promise<UserSession> {
+  async login(username: string, password: string): Promise<UserSession> {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, guestStats, guestAchievements })
+      body: JSON.stringify({ username, password })
     });
 
     const data = await res.json();
@@ -96,21 +96,20 @@ export const AuthService = {
     this.setSession(null);
   },
 
-  // Sync client-side stats/achievements to server
+  // Sync client-side stats/achievements entirely inside localStorage (decoupled from server)
   async sync(username: string, stats: UserStats, unlockedAchievements: string[], profile: Partial<FrontendUserProfile>): Promise<UserSession> {
-    const res = await fetch('/api/auth/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, stats, unlockedAchievements, profile })
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Failed to sync progress');
+    const session = this.getSession();
+    if (session) {
+      session.stats = stats;
+      session.unlockedAchievements = unlockedAchievements;
+      session.profile = {
+        ...session.profile,
+        ...profile
+      };
+      this.setSession(session);
+      return session;
     }
-
-    this.setSession(data.user);
-    return data.user;
+    throw new Error('No active session found to sync.');
   },
 
   // Save/Create a custom word list

@@ -5,6 +5,7 @@ export interface WordItem {
 }
 
 export interface UserStats {
+  ownerId?: string;
   coins: number;
   currentStreak: number;
   highestStreak: number;

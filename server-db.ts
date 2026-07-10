@@ -38,8 +38,18 @@ export interface UserRecord {
   createdAt: number;
 }
 
+export interface ContactMessageRecord {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  timestamp: number;
+}
+
 interface DatabaseSchema {
   users: { [username: string]: UserRecord };
+  messages?: ContactMessageRecord[];
 }
 
 // Default in-memory cache to make reads instantaneous
@@ -101,11 +111,11 @@ export const DB = {
     return dbCache.users[normalized] || null;
   },
 
-  // Create a new user with default stats
-  async createUser(username: string, passwordHash: string, initialStats?: UserStats): Promise<UserRecord> {
+  // Create a new user
+  async createUser(username: string, passwordHash: string): Promise<UserRecord> {
     const normalized = username.toLowerCase().trim();
-    const defaultStats: UserStats = initialStats || {
-      coins: 100,
+    const defaultStats: UserStats = {
+      coins: 0,
       currentStreak: 0,
       highestStreak: 0,
       lastPlayedDate: null,
@@ -136,67 +146,6 @@ export const DB = {
     dbCache.users[normalized] = newRecord;
     await saveDatabaseAsync();
     return newRecord;
-  },
-
-  // Merge guest data safely with existing user data
-  async mergeGuestData(username: string, guestStats?: UserStats, guestAchievements?: string[]): Promise<UserRecord | null> {
-    const user = this.findUser(username);
-    if (!user) return null;
-
-    if (guestStats) {
-      // Merge numerical statistics by sum or taking max where appropriate
-      const guestCoinsEarned = Math.max(0, (guestStats.coins || 100) - 100);
-      user.stats.coins = (user.stats.coins || 0) + guestCoinsEarned;
-      user.stats.totalPlayed = (user.stats.totalPlayed || 0) + (guestStats.totalPlayed || 0);
-      user.stats.totalSolved = (user.stats.totalSolved || 0) + (guestStats.totalSolved || 0);
-      user.stats.totalPlayTime = (user.stats.totalPlayTime || 0) + (guestStats.totalPlayTime || 0);
-      user.stats.xp = (user.stats.xp || 0) + (guestStats.xp || 0);
-      user.stats.streakFreezes = (user.stats.streakFreezes || 0) + (guestStats.streakFreezes || 0);
-      user.stats.currentStreak = Math.max(user.stats.currentStreak || 0, guestStats.currentStreak || 0);
-      user.stats.highestStreak = Math.max(user.stats.highestStreak || 0, guestStats.highestStreak || 0);
-      
-      if (guestStats.lastPlayedDate && (!user.stats.lastPlayedDate || guestStats.lastPlayedDate > user.stats.lastPlayedDate)) {
-        user.stats.lastPlayedDate = guestStats.lastPlayedDate;
-      }
-    }
-
-    if (guestAchievements && Array.isArray(guestAchievements)) {
-      user.unlockedAchievements = Array.from(new Set([...user.unlockedAchievements, ...guestAchievements]));
-    }
-
-    const normalized = username.toLowerCase().trim();
-    dbCache.users[normalized] = user;
-    await saveDatabaseAsync();
-    return user;
-  },
-
-  // Sync / update user stats & achievements
-  async syncUserData(
-    username: string, 
-    stats: UserStats, 
-    unlockedAchievements: string[],
-    profile: Partial<UserProfile>
-  ): Promise<UserRecord | null> {
-    const user = this.findUser(username);
-    if (!user) return null;
-
-    user.stats = { ...user.stats, ...stats };
-    
-    // Merge achievements safely (no duplicates)
-    user.unlockedAchievements = Array.from(new Set([...user.unlockedAchievements, ...unlockedAchievements]));
-    
-    // Merge profile values
-    user.profile = {
-      ...user.profile,
-      ...profile,
-      unlockedAvatars: Array.from(new Set([...(user.profile.unlockedAvatars || []), ...(profile.unlockedAvatars || [])])),
-      unlockedThemes: Array.from(new Set([...(user.profile.unlockedThemes || []), ...(profile.unlockedThemes || [])]))
-    };
-
-    const normalized = username.toLowerCase().trim();
-    dbCache.users[normalized] = user;
-    await saveDatabaseAsync();
-    return user;
   },
 
   // Save a custom word list
@@ -238,5 +187,21 @@ export const DB = {
       return true;
     }
     return false;
+  },
+
+  // Save contact/feedback message
+  async addContactMessage(name: string, email: string, subject: string, message: string): Promise<boolean> {
+    if (!dbCache.messages) {
+      dbCache.messages = [];
+    }
+    dbCache.messages.push({
+      id: crypto.randomUUID(),
+      name,
+      email,
+      subject,
+      message,
+      timestamp: Date.now()
+    });
+    return await saveDatabaseAsync();
   }
 };

@@ -1,6 +1,7 @@
 import { UserStats, Achievement } from '../types';
 import { ACHIEVEMENTS, evaluateAchievements } from '../data/achievements';
 import { playSparkleSound } from './audio';
+import { getUserStats, saveUserStats } from './statsManager';
 
 function generateUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -33,17 +34,23 @@ export function getActivePlayerId(): string {
 }
 
 export function getStatsKey(): string {
-  const uuid = getActivePlayerId();
-  return `hangman_data_stats_${uuid}`;
+  const pId = getActivePlayerId();
+  if (!pId || pId.startsWith('guest_') || pId === 'guest') {
+    return 'arcadeHangmanStats_guest';
+  }
+  return `arcadeHangmanStats_${pId}`;
 }
 
 export function getAchievementsKey(): string {
-  const uuid = getActivePlayerId();
-  return `hangman_data_achievements_${uuid}`;
+  const pId = getActivePlayerId();
+  if (!pId || pId.startsWith('guest_') || pId === 'guest') {
+    return 'arcadeHangmanAchievements_guest';
+  }
+  return `arcadeHangmanAchievements_${pId}`;
 }
 
 const DEFAULT_STATS: UserStats = {
-  coins: 100, // Start with some pocket change!
+  coins: 0,
   currentStreak: 0,
   highestStreak: 0,
   lastPlayedDate: null,
@@ -55,29 +62,15 @@ const DEFAULT_STATS: UserStats = {
 };
 
 export function getStats(): UserStats {
-  const key = getStatsKey();
-  try {
-    const data = localStorage.getItem(key);
-    if (!data) {
-      // If never played, initialize
-      localStorage.setItem(key, JSON.stringify(DEFAULT_STATS));
-      return { ...DEFAULT_STATS };
-    }
-    const parsed = JSON.parse(data);
-    // Ensure all keys exist
-    return { ...DEFAULT_STATS, ...parsed };
-  } catch (e) {
-    return { ...DEFAULT_STATS };
-  }
+  const pId = getActivePlayerId();
+  const expectedOwnerId = (!pId || pId.startsWith('guest_') || pId === 'guest') ? 'guest' : pId;
+  return getUserStats(expectedOwnerId);
 }
 
 export function saveStats(stats: UserStats) {
-  const key = getStatsKey();
-  try {
-    localStorage.setItem(key, JSON.stringify(stats));
-  } catch (e) {
-    console.error('Failed to save stats', e);
-  }
+  const pId = getActivePlayerId();
+  const expectedOwnerId = (!pId || pId.startsWith('guest_') || pId === 'guest') ? 'guest' : pId;
+  saveUserStats(expectedOwnerId, stats);
 }
 
 export function getUnlockedAchievements(): string[] {

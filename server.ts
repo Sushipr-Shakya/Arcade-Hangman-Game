@@ -8,9 +8,20 @@ import { DB, hashPassword } from './server-db';
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = 3001;
 
 app.use(express.json());
+
+// Custom CORS middleware for API robustness
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
 
 // Lazy-initialized Gemini Client
 let aiInstance: GoogleGenAI | null = null;
@@ -100,7 +111,7 @@ setInterval(() => {
 
 // API: Register User
 app.post('/api/auth/register', async (req, res) => {
-  const { username, password, guestStats, guestAchievements } = req.body;
+  const { username, password } = req.body;
   if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ error: 'Username and password are required' });
   }
@@ -120,12 +131,8 @@ app.post('/api/auth/register', async (req, res) => {
   }
 
   const passwordHash = hashPassword(password);
-  const user = await DB.createUser(cleanUsername, passwordHash, guestStats);
+  await DB.createUser(cleanUsername, passwordHash);
   
-  if (guestAchievements && Array.isArray(guestAchievements)) {
-    await DB.syncUserData(cleanUsername, user.stats, guestAchievements, {});
-  }
-
   const freshUser = DB.findUser(cleanUsername);
   if (freshUser) {
     const { passwordHash: _, ...userSafe } = freshUser;
@@ -136,7 +143,7 @@ app.post('/api/auth/register', async (req, res) => {
 
 // API: Login User
 app.post('/api/auth/login', async (req, res) => {
-  const { username, password, guestStats, guestAchievements } = req.body;
+  const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password are required' });
   }
@@ -151,37 +158,8 @@ app.post('/api/auth/login', async (req, res) => {
     return res.status(400).json({ error: 'Invalid username or password' });
   }
 
-  // Merge guestStats and guestAchievements if provided!
-  if (guestStats || (guestAchievements && Array.isArray(guestAchievements))) {
-    await DB.mergeGuestData(username, guestStats, guestAchievements || []);
-  }
-
-  const freshUser = DB.findUser(username);
-  if (freshUser) {
-    const { passwordHash: _, ...userSafe } = freshUser;
-    return res.json({ success: true, user: userSafe });
-  }
-  res.status(500).json({ error: 'Failed to retrieve logged in user' });
-});
-
-// API: Sync Progress (Stats, Achievements, Profile)
-app.post('/api/auth/sync', async (req, res) => {
-  const { username, stats, unlockedAchievements, profile } = req.body;
-  if (!username) {
-    return res.status(400).json({ error: 'Username is required to sync progress' });
-  }
-
-  const user = DB.findUser(username);
-  if (!user) {
-    return res.status(404).json({ error: 'User not found' });
-  }
-
-  const updatedUser = await DB.syncUserData(username, stats, unlockedAchievements, profile);
-  if (updatedUser) {
-    const { passwordHash: _, ...userSafe } = updatedUser;
-    return res.json({ success: true, user: userSafe });
-  }
-  res.status(500).json({ error: 'Failed to sync user stats' });
+  const { passwordHash: _, ...userSafe } = user;
+  return res.json({ success: true, user: userSafe });
 });
 
 // API: Save Custom Word List
@@ -220,6 +198,25 @@ app.post('/api/wordlists/delete', async (req, res) => {
     return res.json({ success: true });
   }
   res.status(400).json({ error: 'Failed to delete custom word list or list not found' });
+});
+
+// API: Contact Us Submission
+app.post('/api/contact', async (req, res) => {
+  const { name, email, subject, message } = req.body;
+  if (!name || !email || !subject || !message) {
+    return res.status(400).json({ error: 'All fields (name, email, subject, and message) are required' });
+  }
+
+  try {
+    const success = await DB.addContactMessage(name, email, subject, message);
+    if (success) {
+      return res.status(201).json({ success: true, message: 'Success' });
+    }
+    res.status(500).json({ error: 'Failed to write to database' });
+  } catch (error) {
+    console.error('Failed to handle contact submission', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 // API: AI Word Explanation (Gemini)
@@ -602,7 +599,9 @@ app.post('/api/multiplayer/room/:roomId/reset', (req, res) => {
 
 // Serve Vite or Static files depending on Environment
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const isApiOnly = process.argv.includes('--api-only');
+
+  if (process.env.NODE_ENV !== 'production' && !isApiOnly) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -611,7 +610,10 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) {
+        return next();
+      }
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

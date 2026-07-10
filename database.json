@@ -109,6 +109,62 @@
         ]
       },
       "createdAt": 1783689744705
+    },
+    "rezero": {
+      "id": "a55edc7d-54e5-4f6d-ba56-41643e8f2345",
+      "username": "rezero",
+      "passwordHash": "2537bad494bbc71b75ddc334b3058046258a41b3dc33823c615af0315e9c0431c868ca1e39fe20bf4cd3a760318bfd9c18a10283a1596228d94d6b2100bc1bce",
+      "stats": {
+        "coins": 100,
+        "currentStreak": 0,
+        "highestStreak": 0,
+        "lastPlayedDate": null,
+        "streakFreezes": 0,
+        "xp": 0,
+        "totalSolved": 0,
+        "totalPlayed": 0,
+        "totalPlayTime": 0
+      },
+      "unlockedAchievements": [],
+      "customWordLists": [],
+      "profile": {
+        "nickname": "rezero",
+        "avatar": "🎮",
+        "theme": "classic",
+        "unlockedAvatars": [
+          "🎮",
+          "👾",
+          "🕹️",
+          "👽",
+          "🍫",
+          "🦁",
+          "🚀",
+          "⭐",
+          "🦖"
+        ],
+        "unlockedThemes": [
+          "classic"
+        ]
+      },
+      "createdAt": 1783716214522
     }
-  }
+  },
+  "messages": [
+    {
+      "id": "341762d5-7b39-4dbc-b8a5-aff4eb968623",
+      "name": "hi",
+      "email": "hi@gmail.com",
+      "subject": "hi",
+      "message": "hi vasu",
+      "timestamp": 1783712883493
+    },
+    {
+      "id": "219c58fe-502e-4bb2-b198-ca1a9a0fa978",
+      "name": "hi",
+      "email": "abu@gmail.com",
+      "subject": "hi bye",
+      "message": "hi bye ",
+      "timestamp": 1783713824006
+    }
+  ]
 }

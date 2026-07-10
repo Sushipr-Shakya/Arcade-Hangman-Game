@@ -96,6 +96,15 @@ export default function AchievementsDrawer({
   const [editingNickname, setEditingNickname] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
+  const [playtime, setPlaytime] = useState(0);
+  const [winPercentage, setWinPercentage] = useState(0);
+
+  useEffect(() => {
+    setPlaytime(stats.totalPlayTime || 0);
+    const rate = stats.totalPlayed > 0 ? Math.round((stats.totalSolved / stats.totalPlayed) * 100) : 0;
+    setWinPercentage(rate);
+  }, [stats]);
+
   useEffect(() => {
     if (activeSession) {
       setNicknameInput(activeSession.profile?.nickname || activeSession.username);
@@ -147,7 +156,7 @@ export default function AchievementsDrawer({
         }
       );
       onSessionChange(updated);
-      setAuthSuccess('Game progress successfully saved server-side!');
+      setAuthSuccess('Game progress successfully saved locally!');
       playSparkleSound();
     } catch (err: any) {
       setAuthError(err.message || 'Sync failed.');
@@ -174,19 +183,16 @@ export default function AchievementsDrawer({
     try {
       let session: UserSession;
       if (isRegisterMode) {
-        // Register: offer to merge current guest stats and trophies
-        session = await AuthService.register(u, p, stats, unlockedIds);
+        session = await AuthService.register(u, p);
         setAuthSuccess(`Welcome, ${u}! Account created successfully!`);
       } else {
-        // Login: offer to merge current guest stats and trophies
-        session = await AuthService.login(u, p, stats, unlockedIds);
+        session = await AuthService.login(u, p);
         setAuthSuccess(`Welcome back, ${u}!`);
       }
 
       onSessionChange(session);
       
-      // Update local states from loaded server session
-      onStatsChange(session.stats);
+      // Update local states from loaded server session (ignoring stats which are local-only)
       onEquipAvatar(session.profile?.avatar || '🎮');
       onEquipTheme(session.profile?.theme || 'classic');
       
@@ -236,6 +242,10 @@ export default function AchievementsDrawer({
 
   // Handle Logout
   const handleLogout = async () => {
+    // Explicitly reset the React states holding playtime and winPercentage to 0
+    setPlaytime(0);
+    setWinPercentage(0);
+
     playClickSound();
     if (activeSession) {
       try {
@@ -255,6 +265,7 @@ export default function AchievementsDrawer({
         console.error('Failed to sync state before logout', err);
       }
     }
+    
     AuthService.logout();
     onSessionChange(null);
     setAuthSuccess('Logged out successfully.');
@@ -735,7 +746,11 @@ export default function AchievementsDrawer({
                   </div>
                   <div className="flex justify-between py-1.5 border-b border-gray-50 hover:bg-gray-50 px-2 rounded-lg transition-colors duration-150">
                     <span className="text-gray-500">Win Rate</span>
-                    <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">{winRate}%</span>
+                    <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">{winPercentage}%</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-gray-50 hover:bg-gray-50 px-2 rounded-lg transition-colors duration-150">
+                    <span className="text-gray-500">Play Time</span>
+                    <span className="font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">{formatPlayTime(playtime)}</span>
                   </div>
                   <div className="flex justify-between py-1.5 hover:bg-gray-50 px-2 rounded-lg transition-colors duration-150">
                     <span className="text-gray-500">Streak Freezes Owned</span>
