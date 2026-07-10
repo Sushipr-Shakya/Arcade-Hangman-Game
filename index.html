@@ -3,7 +3,130 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Google AI Studio App</title>
+    <title>Hangman Game Online - Free Hangman Game for Kids & Adults</title>
+    <meta name="description" content="Play the ultimate Hangman Game online for free! Perfect for kids and adults. Enjoy 30+ word categories, multiplayer duels, custom word lists, and unlockable trophies." />
+    <meta name="keywords" content="Hangman Game, hangman game online, free hangman game, online hangman game, hangman game for kids, custom hangman game, word guesser, word game, party games" />
+    <meta name="author" content="Hangy" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hangman-game-online.com/" />
+    <meta property="og:title" content="Hangman Game Online - Free Hangman Game for Kids & Adults" />
+    <meta property="og:description" content="Play the ultimate Hangman Game online for free! Enjoy 30+ word categories, multiplayer duels, custom word lists, and unlockable trophies." />
+    <meta property="og:image" content="https://hangman-game-online.com/og-image.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://hangman-game-online.com/" />
+    <meta property="twitter:title" content="Hangman Game Online - Free Hangman Game for Kids & Adults" />
+    <meta property="twitter:description" content="Play the ultimate Hangman Game online for free! Enjoy 30+ word categories, multiplayer duels, custom word lists, and unlockable trophies." />
+    <meta property="twitter:image" content="https://hangman-game-online.com/og-image.png" />
+
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Hangy" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- JSON-LD FAQ Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "what is hangman game",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>Hangman is a classic word-guessing game where one player (or the computer) thinks of a secret word, and the other player tries to guess it by suggesting letters. Each incorrect guess results in drawing one part of a stick figure of a hanging man. The game ends when the word is fully solved or the stick figure is completely drawn.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "is hangman game offensive",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>While the historical visual of a hanging figure has drawn scrutiny in some modern educational contexts, the game is widely understood as a benign vocabulary and spelling exercise. On our platform, we focus entirely on the educational, retro-arcade gameplay, using a modern visual design that is fun and safe for players of all ages.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "is hangaman completely free to play here",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>Yes! You can play our Hangman game online completely for free. There are no paywalls, subscriptions, or hidden charges. You can enjoy single-player classic modes, time attack sprints, daily word challenges, and multiplayer rooms with friends for free.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "where did the game hangman come from",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>The exact origins of Hangman are obscure, but it is believed to have originated in the Victorian era in the nineteenth century. It was first described in Alice Bertha Gomme's book 'Traditional Games of England, Scotland, and Ireland' in 1894 under the name 'Birds, Beasts, and Fishes' or 'Gallows'.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "how to play hangman game",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>To play Hangman, select a word category. You will see a series of blank slots representing the letters of the secret word. Guess letters one by one. If a guessed letter is in the word, it will be revealed in its correct positions. If it is not, a mistake is recorded. Try to solve the word before running out of allowed mistakes!</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does a Hangman game work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>In our digital Hangman game, the backend server randomly selects a word from your chosen category. The frontend renders blank placeholders for each letter. When you click a letter on the virtual keyboard, the app checks if the letter is present in the secret word. Correct guesses fill the blanks, and incorrect guesses update the gallows state.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "when was the game hangman invented",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>Although similar word games existed earlier, the specific pen-and-paper game of Hangman with the gallows illustration was popular by the late nineteenth century (around the 1890s) in England and Europe, and later featured in educational books in the early twentieth century.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "how to play hangman game rules",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>The rules of Hangman are simple: 1. The word must be guessed letter by letter. 2. Each correct guess reveals all instances of that letter. 3. Each incorrect guess adds to the mistake count (and draws a part of the hangman figure). 4. Guessing the full word before exceeding the maximum allowed mistakes yields a win. 5. Exceeding the maximum allowed mistakes yields a loss.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the best first guess in Hangman?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>The best first guess in Hangman is statistically the vowel E, as it is the most frequently occurring letter in the English language. Other great starting letters include the vowels A and O, and common consonants like T, S, and R.</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How many mistakes are allowed in Hangman?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>In our Hangman game, players are allowed a maximum of 6 mistakes. Each incorrect letter guess represents one of the six parts of the gallows/stick-figure drawing (head, torso, left arm, right arm, left leg, right leg).</p>"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the hardest word to guess in the Hangman game?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "<p>The hardest words to guess in Hangman are typically short words with uncommon letters (like J, Q, X, Z) and very few vowels. Words like JAZZ, SPHINX, SYZYGY, and LYMPH are famously difficult because they lack common vowels or follow unusual letter patterns.</p>"
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>

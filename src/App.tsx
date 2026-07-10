@@ -1178,6 +1178,146 @@ export default function App() {
               )}
             </div>
 
+            {/* SEO Content Block */}
+            <div className="bg-white border-3 border-[#121212] rounded-2xl p-6 shadow-[4px_4px_0px_#121212] w-full max-w-6xl mx-auto text-left flex flex-col gap-4 text-[#121212]">
+              <h2 className="text-xl font-black uppercase tracking-wide border-b-2 border-gray-100 pb-2">
+                Play the Ultimate Hangman Game Online: Fun, Free, and Educational!
+              </h2>
+              <p className="text-xs text-gray-500 font-bold leading-relaxed">
+                Welcome to <strong className="text-black">Hangy</strong>, the ultimate destination to play the classic <strong className="text-black">hangman game</strong> in a modern, features-packed arcade style. Whether you are looking for a <strong className="text-black">free hangman game</strong> to pass the time, want to test your vocabulary, or need an engaging <strong className="text-black">online hangman game</strong> to play with friends, our platform has you covered. By combining the traditional mechanics of the paper-and-pencil game with digital upgrades like multiplayer lobbies, live chat, custom challenges, and a database of over 1,200 curated words, we have created the most complete and customizable word guessing experience on the web. It is fully responsive, which means you can play seamlessly on your desktop, tablet, or mobile phone.
+              </p>
+
+              <h3 className="font-black text-sm uppercase tracking-wide text-gray-700">
+                Why Choose Our Online Hangman Game?
+              </h3>
+              <p className="text-xs text-gray-500 font-bold leading-relaxed">
+                Our web app is designed to provide hours of fun while remaining completely free and accessible. It serves as a fantastic <strong className="text-black">hangman game for kids</strong> looking to improve their spelling and expand their vocabulary, as well as a brain-teasing challenge for adults. Here is what makes our game stand out:
+              </p>
+              <ul className="list-disc list-inside text-xs text-gray-500 font-bold leading-relaxed flex flex-col gap-1.5 ml-2">
+                <li>
+                  <strong className="text-black">Massive Word Database:</strong> We features 30 distinct categories, each containing at least 40 unique words. From science and geography to pop culture and hardcore vocabulary, you will never run out of puzzles to solve.
+                </li>
+                <li>
+                  <strong className="text-black">Real-time Multiplayer Arena:</strong> Do you want to challenge friends or family? Create a private room, share your invite code, and compete in real-time. With built-in live chat and emoji reactions, it is the perfect game night companion.
+                </li>
+                <li>
+                  <strong className="text-black">Custom Hangman Game Creator:</strong> You can easily create a <strong className="text-black">custom hangman game</strong> by typing in your own secret word and hint. Share the encrypted link with anyone and see if they can crack your puzzle!
+                </li>
+                <li>
+                  <strong className="text-black">Interactive Achievements & Locker:</strong> Earn coins and experience points (XP) as you play to unlock over 100 achievements. Spend your hard-earned coins in the shop to purchase helpful hints or custom cosmetic themes and avatars.
+                </li>
+              </ul>
+
+              <h3 className="font-black text-sm uppercase tracking-wide text-gray-700">
+                A Fantastic Hangman Game for Kids and Students
+              </h3>
+              <p className="text-xs text-gray-500 font-bold leading-relaxed">
+                Word games are celebrated for their cognitive benefits, and our platform is an excellent educational tool. As a <strong className="text-black">hangman game for kids</strong>, it helps children build letter-sound associations, identify spelling patterns, and discover new concepts. We have dedicated kid-friendly categories such as <em className="not-italic text-black">Kids (Easy)</em>, <em className="not-italic text-black">Kids (8-10)</em>, and <em className="not-italic text-black">Kids (11+)</em> to ensure appropriate difficulty levels. Additionally, specialized lists like <em className="not-italic text-black">Chemistry</em> and <em className="not-italic text-black">SAT/GRE Prep</em> offer high-value study aids for older students and language learners alike. By learning through play, students retain spelling rules better and develop a love for linguistics.
+              </p>
+
+              <h3 className="font-black text-sm uppercase tracking-wide text-gray-700">
+                Tips to Win Every Hangman Game
+              </h3>
+              <p className="text-xs text-gray-500 font-bold leading-relaxed">
+                If you want to keep your daily streaks active and climb the leaderboards, keep these strategic tips in mind:
+              </p>
+              <ul className="list-disc list-inside text-xs text-gray-500 font-bold leading-relaxed flex flex-col gap-1.5 ml-2">
+                <li>
+                  <strong className="text-black">Start with Vowels:</strong> Vowels like <em className="not-italic text-black">E</em>, <em className="not-italic text-black">A</em>, <em className="not-italic text-black">O</em>, and <em className="not-italic text-black">I</em> are the most common letters in the English language. Revealing these early helps outline the word's structure and gives you clues about syllable count.
+                </li>
+                <li>
+                  <strong className="text-black">Look for Common Consonants:</strong> Letters like <em className="not-italic text-black">T</em>, <em className="not-italic text-black">S</em>, <em className="not-italic text-black">N</em>, <em className="not-italic text-black">R</em>, and <em className="not-italic text-black">H</em> are statistically highly frequent.
+                </li>
+                <li>
+                  <strong className="text-black">Use the Hint Wisely:</strong> Stuck on a tricky word? Spend 20 coins to unlock the hint panel. It provides the definition or trivia clue, which is often enough to solve the puzzle.
+                </li>
+                <li>
+                  <strong className="text-black">Buy a Streak Freeze:</strong> If you cannot play today, purchase a Streak Freeze from the shop for 150 coins to save your daily game progress.
+                </li>
+              </ul>
+
+              <h3 className="font-black text-sm uppercase tracking-wide text-gray-700">
+                Learn the History of the Word Guesser Game
+              </h3>
+              <p className="text-xs text-gray-500 font-bold leading-relaxed">
+                The origins of the <strong className="text-black">hangman game</strong> date back to the Victorian era in the nineteenth century, where it was referred to as "Gallows" or "The Game of Hangman". Over the generations, it evolved into a beloved classroom activity because it required nothing more than paper, pencil, and a quick mind. Today, we bring this classic tradition into the digital age. By adding interactive audio effects, customizable avatars, and high-performance server synchronization, we have preserved the nostalgia of the original game while making it more engaging for the modern generation of players.
+              </p>
+              <p className="text-xs text-gray-500 font-bold leading-relaxed border-t border-gray-100 pt-3">
+                Enjoy a fully optimized, responsive, and secure gaming experience on any device. Start playing today and find out why this is the favorite <strong className="text-black">free hangman game</strong> for word puzzle lovers worldwide!
+              </p>
+            </div>
+
+            {/* Visual FAQ Card */}
+            <div className="bg-white border-3 border-[#121212] rounded-2xl p-6 shadow-[4px_4px_0px_#121212] w-full max-w-6xl mx-auto text-left flex flex-col gap-4 text-[#121212]">
+              <h2 className="text-xl font-black uppercase tracking-wide border-b-2 border-gray-100 pb-2">
+                Frequently Asked Questions (FAQ)
+              </h2>
+              
+              <div className="flex flex-col gap-3">
+                {[
+                  {
+                    q: "What is Hangman game?",
+                    a: "Hangman is a classic word-guessing game where one player (or the computer) thinks of a secret word, and the other player tries to guess it by suggesting letters. Each incorrect guess results in drawing one part of a stick figure of a hanging man. The game ends when the word is fully solved or the stick figure is completely drawn."
+                  },
+                  {
+                    q: "Is Hangman game offensive?",
+                    a: "While the historical visual of a hanging figure has drawn scrutiny in some modern educational contexts, the game is widely understood as a benign vocabulary and spelling exercise. On our platform, we focus entirely on the educational, retro-arcade gameplay, using a modern visual design that is fun and safe for players of all ages."
+                  },
+                  {
+                    q: "Is Hangman completely free to play here?",
+                    a: "Yes! You can play our Hangman game online completely for free. There are no paywalls, subscriptions, or hidden charges. You can enjoy single-player classic modes, time attack sprints, daily word challenges, and multiplayer rooms with friends for free."
+                  },
+                  {
+                    q: "Where did the game Hangman come from?",
+                    a: "The exact origins of Hangman are obscure, but it is believed to have originated in the Victorian era in the nineteenth century. It was first described in Alice Bertha Gomme's book 'Traditional Games of England, Scotland, and Ireland' in 1894 under the name 'Birds, Beasts, and Fishes' or 'Gallows'."
+                  },
+                  {
+                    q: "How to play Hangman game?",
+                    a: "To play Hangman, select a word category. You will see a series of blank slots representing the letters of the secret word. Guess letters one by one. If a guessed letter is in the word, it will be revealed in its correct positions. If it is not, a mistake is recorded. Try to solve the word before running out of allowed mistakes!"
+                  },
+                  {
+                    q: "How does a Hangman game work?",
+                    a: "In our digital Hangman game, the backend server randomly selects a word from your chosen category. The frontend renders blank placeholders for each letter. When you click a letter on the virtual keyboard, the app checks if the letter is present in the secret word. Correct guesses fill the blanks, and incorrect guesses update the gallows state."
+                  },
+                  {
+                    q: "When was the game Hangman invented?",
+                    a: "Although similar word games existed earlier, the specific pen-and-paper game of Hangman with the gallows illustration was popular by the late nineteenth century (around the 1890s) in England and Europe, and later featured in educational books in the early twentieth century."
+                  },
+                  {
+                    q: "How to play Hangman game rules?",
+                    a: "The rules of Hangman are simple: 1. The word must be guessed letter by letter. 2. Each correct guess reveals all instances of that letter. 3. Each incorrect guess adds to the mistake count (and draws a part of the hangman figure). 4. Guessing the full word before exceeding the maximum allowed mistakes yields a win. 5. Exceeding the maximum allowed mistakes yields a loss."
+                  },
+                  {
+                    q: "What is the best first guess in Hangman?",
+                    a: "The best first guess in Hangman is statistically the vowel E, as it is the most frequently occurring letter in the English language. Other great starting letters include the vowels A and O, and common consonants like T, S, and R."
+                  },
+                  {
+                    q: "How many mistakes are allowed in Hangman?",
+                    a: "In our Hangman game, players are allowed a maximum of 6 mistakes. Each incorrect letter guess represents one of the six parts of the gallows/stick-figure drawing (head, torso, left arm, right arm, left leg, right leg)."
+                  },
+                  {
+                    q: "What is the hardest word to guess in the Hangman game?",
+                    a: "The hardest words to guess in Hangman are typically short words with uncommon letters (like J, Q, X, Z) and very few vowels. Words like JAZZ, SPHINX, SYZYGY, and LYMPH are famously difficult because they lack common vowels or follow unusual letter patterns."
+                  }
+                ].map((faq, index) => (
+                  <details key={index} className="group border-2 border-[#121212] rounded-xl p-4 bg-gray-50/10 [&_summary::-webkit-details-marker]:hidden">
+                    <summary className="flex items-center justify-between cursor-pointer focus:outline-none">
+                      <h3 className="font-black text-sm uppercase tracking-wide text-gray-800 flex items-center gap-2">
+                        <span className="text-[#ff3a3a] font-mono">Q.</span>
+                        {faq.q}
+                      </h3>
+                      <span className="transition-transform duration-300 group-open:-rotate-180 shrink-0">
+                        <svg fill="none" height="24" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" viewBox="0 0 24 24" width="24" className="w-4 h-4 text-gray-500"><path d="M6 9l6 6 6-6"></path></svg>
+                      </span>
+                    </summary>
+                    <p className="mt-3 text-xs text-gray-500 font-bold leading-relaxed border-t border-gray-100 pt-3">
+                      {faq.a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+
           </div>
         )}
 

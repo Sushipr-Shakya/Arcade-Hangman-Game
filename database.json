@@ -5,15 +5,15 @@
       "username": "vasu",
       "passwordHash": "71454a9a861c17898ad6bff0eeea3b49f6d4938b75adccfb78171120e740a4cb1ab6466621c20668812a97795195420c81526fdc7c31cb3669a3650bea4dd176",
       "stats": {
-        "coins": 122,
+        "coins": 87,
         "currentStreak": 1,
         "highestStreak": 1,
         "lastPlayedDate": "2026-07-10",
         "streakFreezes": 0,
-        "xp": 430,
-        "totalSolved": 2,
-        "totalPlayed": 3,
-        "totalPlayTime": 68
+        "xp": 395,
+        "totalSolved": 3,
+        "totalPlayed": 4,
+        "totalPlayTime": 165
       },
       "unlockedAchievements": [
         "m11",
@@ -25,7 +25,10 @@
         "m18",
         "v1",
         "sp3",
-        "m9"
+        "m9",
+        "sec4",
+        "v8",
+        "v7"
       ],
       "customWordLists": [],
       "profile": {
@@ -49,6 +52,63 @@
         ]
       },
       "createdAt": 1783669213139
+    },
+    "danbro": {
+      "id": "7c7ca652-724b-4199-9a2e-e39e34001a4f",
+      "username": "danbro",
+      "passwordHash": "71454a9a861c17898ad6bff0eeea3b49f6d4938b75adccfb78171120e740a4cb1ab6466621c20668812a97795195420c81526fdc7c31cb3669a3650bea4dd176",
+      "stats": {
+        "coins": 368,
+        "currentStreak": 1,
+        "highestStreak": 1,
+        "lastPlayedDate": "2026-07-10",
+        "streakFreezes": 0,
+        "xp": 820,
+        "totalSolved": 4,
+        "totalPlayed": 8,
+        "totalPlayTime": 201
+      },
+      "unlockedAchievements": [
+        "m11",
+        "m2",
+        "m14",
+        "v3",
+        "sp1",
+        "sp2",
+        "sp3",
+        "sec6",
+        "mp1",
+        "mp2",
+        "mp4",
+        "mp6",
+        "mp5",
+        "m18",
+        "v1",
+        "m9",
+        "sec4",
+        "v8"
+      ],
+      "customWordLists": [],
+      "profile": {
+        "nickname": "danbro",
+        "avatar": "⭐",
+        "theme": "classic",
+        "unlockedAvatars": [
+          "🎮",
+          "👾",
+          "🕹️",
+          "👽",
+          "🍫",
+          "🦁",
+          "🚀",
+          "⭐",
+          "🦖"
+        ],
+        "unlockedThemes": [
+          "classic"
+        ]
+      },
+      "createdAt": 1783689744705
     }
   }
 }

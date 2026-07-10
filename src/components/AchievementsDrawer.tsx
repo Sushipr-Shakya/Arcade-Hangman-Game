@@ -198,6 +198,20 @@ export default function AchievementsDrawer({
         session.profile.unlockedThemes.forEach(onUnlockTheme);
       }
 
+      // Clear guest data from localStorage to prevent subsequent duplicate merges
+      const guestId = localStorage.getItem('arcade_player_id');
+      if (guestId) {
+        localStorage.removeItem(`hangman_data_stats_${guestId}`);
+        localStorage.removeItem(`hangman_data_achievements_${guestId}`);
+        localStorage.removeItem(`arcade_unlocked_avatars_${guestId}`);
+        localStorage.removeItem(`arcade_unlocked_themes_${guestId}`);
+        localStorage.removeItem(`arcade_active_avatar_${guestId}`);
+        localStorage.removeItem(`arcade_active_theme_${guestId}`);
+        localStorage.removeItem(`arcade_player_name_${guestId}`);
+        localStorage.removeItem(`arcade_player_avatar_${guestId}`);
+        localStorage.removeItem('arcade_player_id');
+      }
+
       // Save or clear remembered credentials
       if (rememberMe) {
         localStorage.setItem('arcade_remember_me', 'true');
@@ -221,8 +235,26 @@ export default function AchievementsDrawer({
   };
 
   // Handle Logout
-  const handleLogout = () => {
+  const handleLogout = async () => {
     playClickSound();
+    if (activeSession) {
+      try {
+        await AuthService.sync(
+          activeSession.username,
+          stats,
+          unlockedIds,
+          {
+            nickname: nicknameInput || activeSession.username,
+            avatar: activeAvatar,
+            theme: activeTheme,
+            unlockedAvatars,
+            unlockedThemes
+          }
+        );
+      } catch (err) {
+        console.error('Failed to sync state before logout', err);
+      }
+    }
     AuthService.logout();
     onSessionChange(null);
     setAuthSuccess('Logged out successfully.');
