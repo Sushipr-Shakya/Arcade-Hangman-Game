@@ -1,0 +1,6 @@
+{
+  "name": "Arcade Hangman",
+  "description": "The ultimate hyper-vibrant pop-arcade Hangman game with real-time multiplayer lobbies, 100 achievements, streak systems, and AI-powered word facts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

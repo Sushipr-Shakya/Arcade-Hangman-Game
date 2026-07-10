@@ -1,0 +1,54 @@
+{
+  "users": {
+    "vasu": {
+      "id": "2a9a791f-ea97-45b8-8bb7-096746f753c7",
+      "username": "vasu",
+      "passwordHash": "71454a9a861c17898ad6bff0eeea3b49f6d4938b75adccfb78171120e740a4cb1ab6466621c20668812a97795195420c81526fdc7c31cb3669a3650bea4dd176",
+      "stats": {
+        "coins": 122,
+        "currentStreak": 1,
+        "highestStreak": 1,
+        "lastPlayedDate": "2026-07-10",
+        "streakFreezes": 0,
+        "xp": 430,
+        "totalSolved": 2,
+        "totalPlayed": 3,
+        "totalPlayTime": 68
+      },
+      "unlockedAchievements": [
+        "m11",
+        "m2",
+        "v3",
+        "sp1",
+        "sp2",
+        "m14",
+        "m18",
+        "v1",
+        "sp3",
+        "m9"
+      ],
+      "customWordLists": [],
+      "profile": {
+        "nickname": "vasu",
+        "avatar": "🦖",
+        "theme": "classic",
+        "unlockedAvatars": [
+          "🎮",
+          "👾",
+          "🕹️",
+          "👽",
+          "🍫",
+          "🦁",
+          "🚀",
+          "⭐",
+          "🦖",
+          "🐲"
+        ],
+        "unlockedThemes": [
+          "classic"
+        ]
+      },
+      "createdAt": 1783669213139
+    }
+  }
+}
