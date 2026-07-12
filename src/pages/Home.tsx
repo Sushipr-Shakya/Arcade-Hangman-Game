@@ -1216,33 +1216,23 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
                     Welcome to the ultimate arcade word guesser! Earn XP and coins to unlock 100 achievements, buy streak freezes, and duel friends in party rooms!
                   </p>
 
-                  {/* Player custom details config */}
-                  <div className="mt-4 bg-[#5ae0ff]/20 border-2 border-[#121212] rounded-xl p-3 flex flex-wrap gap-3 items-center justify-between text-left">
-                    <div className="flex items-center gap-2">
-                      <div className="text-2xl">{playerAvatar}</div>
+                  {/* Arcade Passport Split CTA Banner */}
+                  <div className="mt-4 bg-[#5ae0ff]/10 border-2 border-[#121212] rounded-xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-2xl animate-pulse">🎮</span>
                       <div>
-                        <div className="text-[9px] uppercase font-black text-gray-400">PLAYER NAME</div>
-                        <input
-                          type="text"
-                          value={playerName}
-                          onChange={(e) => handleSavePlayerDetails(e.target.value.substring(0, 12), playerAvatar)}
-                          className="font-black text-sm bg-transparent border-b-2 border-gray-400 text-[#121212] focus:outline-none focus:border-[#006699]"
-                        />
+                        <div className="text-[10px] uppercase font-black text-[#ff3a3a] tracking-wider">YOUR ARCADE PASSPORT</div>
+                        <div className="text-[11px] font-bold text-gray-600 leading-tight">Track stats, equip avatars & save progress</div>
                       </div>
                     </div>
                     
-                    {/* Choose avatar */}
-                    <div className="flex gap-1 overflow-x-auto max-w-[160px] pb-1 scrollbar-none">
-                      {AVATARS.map(av => (
-                        <button
-                          key={av}
-                          onClick={() => { playClickSound(); handleSavePlayerDetails(playerName, av); }}
-                          className={`text-sm p-1 hover:scale-110 active:scale-95 cursor-pointer ${playerAvatar === av ? 'bg-yellow-300 rounded border border-black' : ''}`}
-                        >
-                          {av}
-                        </button>
-                      ))}
-                    </div>
+                    <button
+                      onClick={() => { playClickSound(); setDrawerOpen(true); }}
+                      className="w-full sm:w-auto px-4 py-2 bg-[#ffeb3b] hover:bg-[#ffd600] text-[#121212] font-black text-xs uppercase tracking-wider rounded-lg border-2 border-[#121212] shadow-[2px_2px_0px_#121212] hover:scale-[1.03] active:translate-y-[1px] active:shadow-[1px_1px_0px_#121212] transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 select-none"
+                    >
+                      <span>Player Profile</span>
+                      <span className="text-sm">🚀</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1860,6 +1850,16 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
           <span className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider skew-x-[-8deg] px-4 py-1.5 bg-[#ff3a3a] border-2 border-[#121212] shadow-[3px_3px_0px_#121212] inline-block relative overflow-hidden">
             Sushipr Shakya
           </span>
+          <a
+            href="https://linkedin.com/in/sushipr-shakya-1bb803299"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => playClickSound()}
+            className="mt-3 px-4 py-2 bg-[#0A66C2] hover:bg-[#0077b5] text-white font-black text-xs uppercase tracking-wider rounded-xl border-2 border-[#121212] shadow-[2.5px_2.5px_0px_#121212] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1.5px_1.5px_0px_#121212] active:translate-x-[2.5px] active:translate-y-[2.5px] active:shadow-none transition-all inline-flex items-center gap-2 select-none cursor-pointer"
+          >
+            <span className="w-5 h-5 bg-white text-[#0A66C2] font-black rounded-full flex items-center justify-center text-[12px] leading-none select-none lowercase font-sans">in</span>
+            <span>Connect on LinkedIn</span>
+          </a>
         </div>
       )}
 

@@ -1,0 +1,85 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/contact",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/contact.ts:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/contact",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/contact.ts:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/get-stats",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/get-stats.ts:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/get-stats",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/get-stats.ts:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/save-stats",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/save-stats.ts:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/save-stats",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/save-stats.ts:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/stats",
+      "mountPath": "/api",
+      "method": "GET",
+      "module": [
+        "api/stats.ts:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/stats",
+      "mountPath": "/api",
+      "method": "OPTIONS",
+      "module": [
+        "api/stats.ts:onRequestOptions"
+      ]
+    },
+    {
+      "routePath": "/api/stats",
+      "mountPath": "/api",
+      "method": "POST",
+      "module": [
+        "api/stats.ts:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/sync",
+      "mountPath": "/api",
+      "method": "",
+      "module": [
+        "api/sync.ts:onRequest"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
