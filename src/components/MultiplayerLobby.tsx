@@ -60,54 +60,67 @@ export default function MultiplayerLobby({
     return 'Keep guessing! Vowels are a great starting point.';
   };
 
-  const simulateBotGuess = (letter: string) => {
-    if (!roomState) return;
-    const nextLetters = [...roomState.guessedLetters, letter];
-    const isCorrect = roomState.secretWord.includes(letter);
-    if (isCorrect) {
-      playCorrectSound();
-    } else {
-      playWrongSound();
-    }
+  const simulateBotGuess = () => {
+    setRoomState(prevRoomState => {
+      if (!prevRoomState || prevRoomState.status !== 'playing') return prevRoomState;
 
-    // Calculate mistakes
-    let mistakes = 0;
-    nextLetters.forEach(l => {
-      if (!roomState.secretWord.includes(l)) mistakes++;
-    });
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const remaining = [...alphabet].filter(l => !prevRoomState.guessedLetters.includes(l));
+      if (remaining.length === 0) return prevRoomState;
 
-    const isWon = [...roomState.secretWord].every(char => nextLetters.includes(char));
-    const isLost = mistakes >= roomState.maxGuesses;
+      const letter = remaining[Math.floor(Math.random() * remaining.length)];
+      const nextLetters = [...prevRoomState.guessedLetters, letter];
+      const isCorrect = prevRoomState.secretWord.includes(letter);
 
-    let status = roomState.status;
-    let winnerId = roomState.winnerId;
-
-    if (isWon) {
-      status = 'ended';
-      winnerId = 'bot_player';
-      playVictorySound();
-    } else if (isLost) {
-      status = 'ended';
-      winnerId = playerId;
-    }
-
-    const nextState: LobbyState = {
-      ...roomState,
-      guessedLetters: nextLetters,
-      status,
-      winnerId,
-      players: roomState.players.map(p => {
-        if (p.id === 'bot_player') {
-          return { ...p, score: isWon ? p.score + 100 : p.score, mistakes };
+      // Play audio on next tick to prevent audio rendering block
+      setTimeout(() => {
+        if (isCorrect) {
+          playCorrectSound();
+        } else {
+          playWrongSound();
         }
-        return p;
-      })
-    };
+      }, 20);
 
-    setRoomState(nextState);
-    try {
-      localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
-    } catch (_) {}
+      // Calculate mistakes
+      let mistakes = 0;
+      nextLetters.forEach(l => {
+        if (!prevRoomState.secretWord.includes(l)) mistakes++;
+      });
+
+      const isWon = [...prevRoomState.secretWord].every(char => nextLetters.includes(char));
+      const isLost = mistakes >= prevRoomState.maxGuesses;
+
+      let status: 'waiting' | 'playing' | 'ended' = prevRoomState.status;
+      let winnerId: string | null | undefined = prevRoomState.winnerId;
+
+      if (isWon) {
+        status = 'ended';
+        winnerId = 'bot_player';
+        playVictorySound();
+      } else if (isLost) {
+        status = 'ended';
+        winnerId = playerId;
+      }
+
+      const nextState: LobbyState = {
+        ...prevRoomState,
+        guessedLetters: nextLetters,
+        status,
+        winnerId,
+        players: prevRoomState.players.map(p => {
+          if (p.id === 'bot_player') {
+            return { ...p, score: isWon ? p.score + 100 : p.score, mistakes };
+          }
+          return p;
+        })
+      };
+
+      try {
+        localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+      } catch (_) {}
+
+      return nextState;
+    });
   };
 
   // 1. Establish SSE Connection on roomId change
@@ -422,8 +435,8 @@ export default function MultiplayerLobby({
       const isWon = [...roomState.secretWord].every(char => nextLetters.includes(char));
       const isLost = mistakes >= roomState.maxGuesses;
 
-      let status = roomState.status;
-      let winnerId = roomState.winnerId;
+      let status: 'waiting' | 'playing' | 'ended' = roomState.status;
+      let winnerId: string | null | undefined = roomState.winnerId;
 
       if (isWon) {
         status = 'ended';
@@ -455,12 +468,7 @@ export default function MultiplayerLobby({
 
       if (status === 'playing') {
         setTimeout(() => {
-          const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-          const remaining = [...alphabet].filter(l => !nextState.guessedLetters.includes(l));
-          if (remaining.length > 0) {
-            const botGuess = remaining[Math.floor(Math.random() * remaining.length)];
-            simulateBotGuess(botGuess);
-          }
+          simulateBotGuess();
         }, 1500);
       }
       return;
