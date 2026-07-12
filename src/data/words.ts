@@ -1,6 +1,46 @@
 import { WordItem } from '../types';
 
 export const WORD_LIST: WordItem[] = [
+  // Anime
+  { word: 'NARUTO', category: 'Anime', hint: 'A ninja with a sealed nine-tailed fox who dreams of becoming Hokage.' },
+  { word: 'ONEPIECE', category: 'Anime', hint: 'Monkey D. Luffy sails to find the ultimate pirate treasure.' },
+  { word: 'ATTACKONTITAN', category: 'Anime', hint: 'Humanity fights giant man-eating humanoids behind high walls.' },
+  { word: 'DEATHNOTE', category: 'Anime', hint: 'A high schooler gains a book that kills anyone whose name is written in it.' },
+  { word: 'DRAGONBALLZ', category: 'Anime', hint: 'Goku and his friends defend Earth from alien invaders and powerful foes.' },
+  { word: 'JUJUTSUKAISEN', category: 'Anime', hint: 'Yuji Itadori fights curses after consuming a demonic finger.' },
+  { word: 'DEMONSLAYER', category: 'Anime', hint: 'Tanjiro fights demons to restore his sister Nezuko\'s humanity.' },
+  { word: 'MYHEROACADEMIA', category: 'Anime', hint: 'Izuku Midoriya trains to be a hero in a world where quirks are common.' },
+  { word: 'BLEACH', category: 'Anime', hint: 'Ichigo Kurosaki gains the powers of a Soul Reaper to protect spirits.' },
+  { word: 'HUNTERXHUNTER', category: 'Anime', hint: 'Gon Freecss trains to become a licensed hunter and find his father.' },
+  { word: 'TOKYOGHOUL', category: 'Anime', hint: 'Ken Kaneki struggles to survive as a half-ghoul in Tokyo.' },
+  { word: 'FULLMETALALCHEMIST', category: 'Anime', hint: 'Two brothers use alchemy to find the Philosopher\'s Stone.' },
+
+  // Games
+  { word: 'GODOFWAR', category: 'Games', hint: 'Kratos battles mythological gods alongside his son Atreus.' },
+  { word: 'GRANDTHEFTAUTO', category: 'Games', hint: 'An open-world crime and action franchise set in fictional cities.' },
+  { word: 'MINECRAFT', category: 'Games', hint: 'A sandbox game of building, mining, and surviving with blocks.' },
+  { word: 'VALORANT', category: 'Games', hint: 'A tactical character-based shooter from Riot Games.' },
+  { word: 'THEWITCHER', category: 'Games', hint: 'Geralt of Rivia hunts monsters in a dark fantasy world.' },
+  { word: 'ELDENRING', category: 'Games', hint: 'A challenging action RPG set in the Lands Between, made with George R.R. Martin.' },
+  { word: 'REDDEADREDEMPTION', category: 'Games', hint: 'An epic tale of outlaws in the dying days of the American Wild West.' },
+  { word: 'CYBERPUNK', category: 'Games', hint: 'V fights for survival in the neon-lit metropolis of Night City.' },
+  { word: 'THELASTOFUS', category: 'Games', hint: 'Joel and Ellie journey through a post-apocalyptic world.' },
+  { word: 'ASSASSINSCREED', category: 'Games', hint: 'A historical sci-fi saga of stealth, free-running, and blade battles.' },
+  { word: 'CALLOFDUTY', category: 'Games', hint: 'A popular first-person shooter military gaming franchise.' },
+  { word: 'FORTNITE', category: 'Games', hint: 'A battle royale game featuring building and building-destruction.' },
+
+  // Web Series
+  { word: 'STRANGERTHINGS', category: 'Web Series', hint: 'Kids uncover supernatural secrets and the Upside Down in Hawkins.' },
+  { word: 'BREAKINGBAD', category: 'Web Series', hint: 'A chemistry teacher turned methamphetamine kingpin.' },
+  { word: 'THEBOYS', category: 'Web Series', hint: 'Vigilantes fight corrupt corporate-backed superheroes.' },
+  { word: 'MONEYHEIST', category: 'Web Series', hint: 'A group of masked thieves execute complex heists in Spain.' },
+  { word: 'GAMEOFTHRONES', category: 'Web Series', hint: 'Noble houses battle for control of the Iron Throne of Westeros.' },
+  { word: 'SQUIDGAME', category: 'Web Series', hint: 'Players risk their lives in deadly children\'s games for cash.' },
+  { word: 'PEAKYBLINDERS', category: 'Web Series', hint: 'A gangster family ruling Birmingham in the aftermath of World War I.' },
+  { word: 'DARK', category: 'Web Series', hint: 'A mind-bending German time-travel mystery in Winden.' },
+  { word: 'MIRZAPUR', category: 'Web Series', hint: 'A gritty crime thriller set in the lawless heartland of India.' },
+  { word: 'THEMANDALORIAN', category: 'Web Series', hint: 'A lone bounty hunter protects a mysterious child in the Star Wars universe.' },
+  { word: 'WEDNESDAY', category: 'Web Series', hint: 'Wednesday Addams solves mysteries at Nevermore Academy.' },
   // 1. Animals
   { word: 'ELEPHANT', category: 'Animals', hint: 'The largest land mammal, famous for its trunk and tusks.' },
   { word: 'GIRAFFE', category: 'Animals', hint: 'An ultra-tall mammal with a spotted coat and blue tongue.' },

@@ -1,0 +1,6 @@
+name = "arcade-hangman"
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "HANGY_DB"
+id = "ebc11401f5ab4b99abdba11871341f45"

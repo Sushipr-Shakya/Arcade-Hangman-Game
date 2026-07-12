@@ -11,6 +11,8 @@ import { playClickSound, toggleAudio, isAudioEnabled, playSparkleSound } from '.
 import { AuthService, UserSession, FrontendCustomWordList } from '../utils/authService';
 import CosmeticShop from './CosmeticShop';
 import CustomWordLists from './CustomWordLists';
+import { getUserStats, saveUserStats, normalizeUsername } from '../utils/statsManager';
+import { fetchUserStatsFromCloud, saveUserStatsToCloud, fetchUserDataFromCloud, saveUserDataToCloud } from '../services/backendApi';
 
 interface AchievementsDrawerProps {
   isOpen: boolean;
@@ -46,6 +48,14 @@ const CATEGORIES = [
   { id: 'multiplayer', label: 'Multi' },
   { id: 'secrets', label: 'Secrets 🤫' }
 ];
+
+const safeJsonParse = (str: string | null, fallback: any) => {
+  try {
+    return str ? JSON.parse(str) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+};
 
 export default function AchievementsDrawer({
   isOpen,
@@ -172,7 +182,7 @@ export default function AchievementsDrawer({
     setAuthSuccess('');
     playClickSound();
 
-    const u = usernameInput.trim();
+    const u = usernameInput.trim().toLowerCase();
     const p = passwordInput.trim();
 
     if (!u || !p) {
@@ -183,11 +193,238 @@ export default function AchievementsDrawer({
     try {
       let session: UserSession;
       if (isRegisterMode) {
-        session = await AuthService.register(u, p);
+        // Step 2: Safe Guest Data Syncing Check
+        let initialStats = { coins: 0, xp: 0, level: 1, streak: 0, trophies: [] as string[] };
+        const mergeCheckbox = document.getElementById('merge-stats') as HTMLInputElement | null;
+        const syncGuestData = mergeCheckbox ? mergeCheckbox.checked : false;
+
+        if (syncGuestData) {
+          try {
+            const guestStatsRaw = localStorage.getItem('hangy_stats_guest');
+            const parsedGuestStats = safeJsonParse(guestStatsRaw, {});
+            const guestStats = JSON.parse(JSON.stringify(parsedGuestStats));
+            
+            const guestAchievementsRaw = localStorage.getItem('arcadeHangmanAchievements_guest');
+            const parsedGuestAchievements = safeJsonParse(guestAchievementsRaw, []);
+            const guestAchievements = JSON.parse(JSON.stringify(parsedGuestAchievements));
+
+            initialStats = {
+              coins: Number(guestStats?.coins) || 0,
+              xp: Number(guestStats?.xp) || 0,
+              level: Number(guestStats?.level) || 1,
+              streak: Number(guestStats?.currentStreak || guestStats?.streak) || 0,
+              trophies: Array.isArray(guestStats?.trophies) ? guestStats.trophies : (Array.isArray(guestAchievements) ? guestAchievements : [])
+            };
+
+            // Immediately delete the guest storage keys to prevent re-merging
+            localStorage.removeItem('hangy_stats_guest');
+            localStorage.removeItem('arcadeHangmanAchievements_guest');
+          } catch (err) {
+            console.warn("Could not sync guest data, falling back to clean stats:", err);
+          }
+        }
+
+        const userId = 'user_' + Date.now();
+        const finalStats: UserStats = {
+          ownerId: userId,
+          coins: initialStats.coins,
+          currentStreak: initialStats.streak,
+          highestStreak: initialStats.streak,
+          lastPlayedDate: null,
+          streakFreezes: 0,
+          xp: initialStats.xp,
+          totalSolved: 0,
+          totalPlayed: 0,
+          totalPlayTime: 0
+        };
+        const finalTrophies = initialStats.trophies;
+
+        // Try API registration first
+        try {
+          session = await AuthService.register(u, p);
+        } catch (serverErr) {
+          console.warn("Server-side registration failed, falling back to local storage creation:", serverErr);
+          
+          session = {
+            id: userId,
+            username: u,
+            stats: finalStats,
+            unlockedAchievements: finalTrophies,
+            customWordLists: [],
+            profile: {
+              nickname: u,
+              avatar: '🎮',
+              theme: 'classic',
+              unlockedAvatars: ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖'],
+              unlockedThemes: ['classic']
+            }
+          };
+
+          // Save account locally to simulate success
+          try {
+            localStorage.setItem('arcade_hangman_local_user_' + u, JSON.stringify({
+              id: userId,
+              username: u,
+              passwordHash: p,
+              profile: session.profile
+            }));
+          } catch (e) {
+            console.error("Local storage user save error:", e);
+          }
+
+          AuthService.setSession(session);
+        }
+
+        // Save local stats & achievements for the new user ID using PlayerStorageManager
+        try {
+          saveUserStats(session.id, finalStats);
+          localStorage.setItem('arcadeHangmanAchievements_' + session.id, JSON.stringify(finalTrophies));
+          // Save to Cloud KV backend database
+          saveUserDataToCloud(u, session);
+        } catch (e) {
+          console.error("Local storage stats save error:", e);
+        }
+
         setAuthSuccess(`Welcome, ${u}! Account created successfully!`);
       } else {
-        session = await AuthService.login(u, p);
-        setAuthSuccess(`Welcome back, ${u}!`);
+        // Strict lookup in local storage first to prevent overwriting/loss
+        const normKey = 'HANGY_PERMA_STORAGE_' + u;
+        const existingSessionRaw = localStorage.getItem(normKey);
+        let existingSession = existingSessionRaw ? safeJsonParse(existingSessionRaw, null) : null;
+
+        // Try to fetch unified user profile from the Cloud KV backend database
+        let cloudSession = null;
+        try {
+          cloudSession = await fetchUserDataFromCloud(u);
+        } catch (e) {
+          console.warn("Could not fetch user data from cloud on login:", e);
+        }
+
+        // Merge logic to prevent crashes from old/incomplete user data
+        if (cloudSession) {
+          const defaultProfile = {
+            nickname: u,
+            avatar: '🎮',
+            theme: 'classic',
+            unlockedAvatars: ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖'],
+            unlockedThemes: ['classic']
+          };
+
+          const statsObj = cloudSession.stats || cloudSession;
+
+          if (!cloudSession.id) {
+            cloudSession = {
+              id: 'user_' + Date.now(),
+              username: u,
+              stats: statsObj,
+              unlockedAchievements: cloudSession.unlockedAchievements || [],
+              customWordLists: cloudSession.customWordLists || [],
+              profile: {
+                ...defaultProfile,
+                ...(cloudSession.profile || {})
+              }
+            };
+          } else {
+            cloudSession.profile = {
+              ...defaultProfile,
+              ...(cloudSession.profile || {})
+            };
+            cloudSession.stats = {
+              ...cloudSession.stats,
+              ...statsObj
+            };
+          }
+
+          if (existingSession) {
+            existingSession = {
+              ...existingSession,
+              ...cloudSession,
+              stats: {
+                ...existingSession.stats,
+                ...cloudSession.stats
+              },
+              unlockedAchievements: Array.from(new Set([
+                ...(existingSession.unlockedAchievements || []),
+                ...(cloudSession.unlockedAchievements || [])
+              ])),
+              profile: {
+                ...existingSession.profile,
+                ...cloudSession.profile
+              }
+            };
+          } else {
+            existingSession = cloudSession;
+          }
+
+          // Save to local storage as backup
+          localStorage.setItem(normKey, JSON.stringify(existingSession));
+        }
+
+        try {
+          session = await AuthService.login(u, p);
+          // If logged in successfully, merge and restore from the existing local data if present
+          if (existingSession) {
+            session = {
+              ...session,
+              stats: {
+                ...session.stats,
+                ...existingSession.stats
+              },
+              unlockedAchievements: Array.from(new Set([
+                ...(session.unlockedAchievements || []),
+                ...(existingSession.unlockedAchievements || [])
+              ])),
+              profile: {
+                ...session.profile,
+                ...existingSession.profile
+              }
+            };
+          }
+          AuthService.setSession(session);
+          setAuthSuccess(`Welcome back, ${u}!`);
+        } catch (err: any) {
+          // Check local storage user fallback
+          const localUserRaw = localStorage.getItem('arcade_hangman_local_user_' + u);
+          if (localUserRaw || existingSession) {
+            try {
+              const localUser = localUserRaw ? safeJsonParse(localUserRaw, null) : null;
+              if (localUser && localUser.passwordHash !== p) {
+                throw new Error("Invalid password");
+              }
+              
+              if (existingSession) {
+                session = existingSession;
+              } else {
+                const userStats = getUserStats(localUser.id);
+                const cachedAchievements = localStorage.getItem('arcadeHangmanAchievements_' + localUser.id);
+                let unlockedAchievements = safeJsonParse(cachedAchievements, []);
+
+                session = {
+                  id: localUser.id,
+                  username: u,
+                  stats: userStats,
+                  unlockedAchievements,
+                  customWordLists: [],
+                  profile: localUser.profile
+                };
+              }
+              
+              AuthService.setSession(session);
+              setAuthSuccess(`Welcome back, ${u}!`);
+            } catch (e) {
+              setAuthError("Account not found. Please Sign Up first!");
+              return;
+            }
+          } else {
+            const msg = err.message || '';
+            if (msg.toLowerCase().includes('invalid') || msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('failed to fetch')) {
+              setAuthError("Account not found. Please Sign Up first!");
+            } else {
+              setAuthError(err.message || 'Login failed.');
+            }
+            return;
+          }
+        }
       }
 
       onSessionChange(session);
@@ -236,6 +473,7 @@ export default function AchievementsDrawer({
       }
       playSparkleSound();
     } catch (err: any) {
+      console.error("Sign-up Failure Details:", err);
       setAuthError(err.message || 'Authentication failed.');
     }
   };
@@ -266,10 +504,28 @@ export default function AchievementsDrawer({
       }
     }
     
+    // Clear active session and guest cache from storage
     AuthService.logout();
+    localStorage.removeItem('hangy_arcade_user_guest');
+    localStorage.removeItem('hangy_stats_guest');
+    localStorage.removeItem('arcadeHangmanAchievements_guest');
+    
+    // Synchronously force reset all statistics state to absolute zero
+    onStatsChange({
+      ownerId: 'guest',
+      coins: 0,
+      currentStreak: 0,
+      highestStreak: 0,
+      lastPlayedDate: null,
+      streakFreezes: 0,
+      xp: 0,
+      totalSolved: 0,
+      totalPlayed: 0,
+      totalPlayTime: 0
+    });
+
     onSessionChange(null);
     setAuthSuccess('Logged out successfully.');
-    // Keep local guest states
   };
 
   // Save/Update Nickname
@@ -299,7 +555,14 @@ export default function AchievementsDrawer({
       // Guest word list saving in local storage
       const pId = getActivePlayerId();
       const guestListsRaw = localStorage.getItem(`arcade_hangman_guest_lists_${pId}`);
-      const guestLists: FrontendCustomWordList[] = guestListsRaw ? JSON.parse(guestListsRaw) : [];
+      let guestLists: FrontendCustomWordList[] = [];
+      if (guestListsRaw) {
+        try {
+          guestLists = JSON.parse(guestListsRaw) || [];
+        } catch (e) {
+          console.error('Failed to parse guest word lists', e);
+        }
+      }
       
       const newListId = list.id || `guest-${Date.now()}`;
       const newList: FrontendCustomWordList = {
@@ -326,9 +589,13 @@ export default function AchievementsDrawer({
       const pId = getActivePlayerId();
       const guestListsRaw = localStorage.getItem(`arcade_hangman_guest_lists_${pId}`);
       if (guestListsRaw) {
-        const guestLists: FrontendCustomWordList[] = JSON.parse(guestListsRaw);
-        const updated = guestLists.filter(l => l.id !== id);
-        localStorage.setItem(`arcade_hangman_guest_lists_${pId}`, JSON.stringify(updated));
+        try {
+          const guestLists: FrontendCustomWordList[] = JSON.parse(guestListsRaw) || [];
+          const updated = guestLists.filter(l => l.id !== id);
+          localStorage.setItem(`arcade_hangman_guest_lists_${pId}`, JSON.stringify(updated));
+        } catch (e) {
+          console.error('Failed to delete guest custom list', e);
+        }
       }
     }
   };
@@ -340,7 +607,14 @@ export default function AchievementsDrawer({
     }
     const pId = getActivePlayerId();
     const guestListsRaw = localStorage.getItem(`arcade_hangman_guest_lists_${pId}`);
-    return guestListsRaw ? JSON.parse(guestListsRaw) : [];
+    if (guestListsRaw) {
+      try {
+        return JSON.parse(guestListsRaw) || [];
+      } catch (e) {
+        console.error('Failed to parse display word lists', e);
+      }
+    }
+    return [];
   };
 
   // Filter achievements

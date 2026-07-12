@@ -63,9 +63,9 @@ export default function Keyboard({
   };
 
   return (
-    <div id="virtual-keyboard" className="w-full max-w-2xl flex flex-col gap-2.5 p-4 bg-white border-3 border-[#121212] rounded-2xl shadow-[4px_4px_0px_#121212] select-none">
+    <div id="virtual-keyboard" className="w-full max-w-2xl flex flex-col gap-1.5 sm:gap-2.5 p-2 sm:p-4 bg-white border-3 border-[#121212] rounded-2xl shadow-[4px_4px_0px_#121212] select-none">
       {KEYS.map((row, rowIdx) => (
-        <div key={rowIdx} className="flex justify-center gap-1.5 sm:gap-2">
+        <div key={rowIdx} className="flex justify-center gap-1 sm:gap-2">
           {row.map((char) => {
             const isClicked = guessedLetters.includes(char);
             return (
@@ -76,7 +76,7 @@ export default function Keyboard({
                 onClick={() => handleKeyClick(char)}
                 className={`
                   ${getKeyStyles(char)}
-                  h-11 sm:h-12 flex-1 max-w-[48px] flex items-center justify-center font-black rounded-xl border-2 border-[#121212] transition-all duration-75 text-sm sm:text-base cursor-pointer
+                  h-9 min-[375px]:h-11 sm:h-12 flex-1 max-w-[48px] flex items-center justify-center font-black rounded-xl border-2 border-[#121212] transition-all duration-75 text-[11px] min-[375px]:text-sm sm:text-base cursor-pointer
                 `}
               >
                 {char}

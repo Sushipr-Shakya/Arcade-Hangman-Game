@@ -30,13 +30,21 @@ export interface UserSession {
   profile: FrontendUserProfile;
 }
 
-const SESSION_KEY = 'arcade_hangman_session_v1';
+const ACTIVE_SESSION_KEY = 'hangy_active_session';
+
+export function normalizeUsername(u: string): string {
+  if (!u) return '';
+  return u.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
 
 export const AuthService = {
-  // Get active session from local storage
+  // Get active session from session storage
   getSession(): UserSession | null {
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
+      const activeUser = sessionStorage.getItem(ACTIVE_SESSION_KEY);
+      if (!activeUser) return null;
+      const key = `HANGY_PERMA_STORAGE_${normalizeUsername(activeUser)}`;
+      const raw = localStorage.getItem(key);
       if (!raw) return null;
       return JSON.parse(raw);
     } catch (e) {
@@ -44,13 +52,16 @@ export const AuthService = {
     }
   },
 
-  // Set active session in local storage
+  // Set active session in session storage
   setSession(session: UserSession | null) {
     try {
       if (session) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        const norm = normalizeUsername(session.username);
+        sessionStorage.setItem(ACTIVE_SESSION_KEY, norm);
+        const key = `HANGY_PERMA_STORAGE_${norm}`;
+        localStorage.setItem(key, JSON.stringify(session));
       } else {
-        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(ACTIVE_SESSION_KEY);
       }
     } catch (e) {
       console.error('Failed to write session storage', e);
@@ -65,7 +76,15 @@ export const AuthService = {
       body: JSON.stringify({ username, password })
     });
 
-    const data = await res.json();
+    const rawText = await res.text();
+    let data: any = {};
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch (e) {
+      console.error('Failed to parse register response', e);
+      throw new Error('Server returned an invalid response. Please try again.');
+    }
+
     if (!res.ok) {
       throw new Error(data.error || 'Failed to register account');
     }
@@ -82,7 +101,15 @@ export const AuthService = {
       body: JSON.stringify({ username, password })
     });
 
-    const data = await res.json();
+    const rawText = await res.text();
+    let data: any = {};
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch (e) {
+      console.error('Failed to parse login response', e);
+      throw new Error('Server returned an invalid response. Please try again.');
+    }
+
     if (!res.ok) {
       throw new Error(data.error || 'Invalid login details');
     }

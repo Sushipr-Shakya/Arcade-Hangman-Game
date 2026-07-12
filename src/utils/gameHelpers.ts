@@ -16,11 +16,14 @@ function generateUUID(): string {
 
 export function getActivePlayerId(): string {
   try {
-    const sessionRaw = localStorage.getItem('arcade_hangman_session_v1');
-    if (sessionRaw) {
-      const session = JSON.parse(sessionRaw);
-      if (session && session.id) {
-        return session.id;
+    const activeUser = sessionStorage.getItem('hangy_active_session');
+    if (activeUser) {
+      const sessionRaw = localStorage.getItem(`hangy_user_${activeUser}`);
+      if (sessionRaw) {
+        const session = JSON.parse(sessionRaw);
+        if (session && session.id) {
+          return session.id;
+        }
       }
     }
   } catch (e) {}
@@ -36,9 +39,9 @@ export function getActivePlayerId(): string {
 export function getStatsKey(): string {
   const pId = getActivePlayerId();
   if (!pId || pId.startsWith('guest_') || pId === 'guest') {
-    return 'arcadeHangmanStats_guest';
+    return 'hangy_arcade_user_guest';
   }
-  return `arcadeHangmanStats_${pId}`;
+  return `hangy_arcade_user_${pId}`;
 }
 
 export function getAchievementsKey(): string {

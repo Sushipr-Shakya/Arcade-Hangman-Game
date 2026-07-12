@@ -33,6 +33,8 @@ export default function MultiplayerLobby({
   const [chatText, setChatText] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
   const [inputRoomId, setInputRoomId] = useState('');
+  const [isLocalFallback, setIsLocalFallback] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Host word selection state
   const [customWord, setCustomWord] = useState('');
@@ -41,31 +43,173 @@ export default function MultiplayerLobby({
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const sseRef = useRef<EventSource | null>(null);
 
+  const getBotReply = (msg: string): string => {
+    const normalized = msg.toLowerCase();
+    if (normalized.includes('hello') || normalized.includes('hi')) {
+      return 'Hello there! Let’s guess some words together! 🕹️';
+    }
+    if (normalized.includes('hint') || normalized.includes('clue')) {
+      return 'Look at the category above! Or try guessing vowels like A, E, or O first.';
+    }
+    if (normalized.includes('win') || normalized.includes('won')) {
+      return 'Awesome job! You are a word master! 🎉';
+    }
+    if (normalized.includes('gg') || normalized.includes('good game')) {
+      return 'Good game! Insert coin to play again! 👾';
+    }
+    return 'Keep guessing! Vowels are a great starting point.';
+  };
+
+  const simulateBotGuess = (letter: string) => {
+    if (!roomState) return;
+    const nextLetters = [...roomState.guessedLetters, letter];
+    const isCorrect = roomState.secretWord.includes(letter);
+    if (isCorrect) {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
+
+    // Calculate mistakes
+    let mistakes = 0;
+    nextLetters.forEach(l => {
+      if (!roomState.secretWord.includes(l)) mistakes++;
+    });
+
+    const isWon = [...roomState.secretWord].every(char => nextLetters.includes(char));
+    const isLost = mistakes >= roomState.maxGuesses;
+
+    let status = roomState.status;
+    let winnerId = roomState.winnerId;
+
+    if (isWon) {
+      status = 'ended';
+      winnerId = 'bot_player';
+      playVictorySound();
+    } else if (isLost) {
+      status = 'ended';
+      winnerId = playerId;
+    }
+
+    const nextState: LobbyState = {
+      ...roomState,
+      guessedLetters: nextLetters,
+      status,
+      winnerId,
+      players: roomState.players.map(p => {
+        if (p.id === 'bot_player') {
+          return { ...p, score: isWon ? p.score + 100 : p.score, mistakes };
+        }
+        return p;
+      })
+    };
+
+    setRoomState(nextState);
+    try {
+      localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+    } catch (_) {}
+  };
+
   // 1. Establish SSE Connection on roomId change
   useEffect(() => {
     if (!roomId) return;
 
     // Join room first via HTTP POST
     const joinRoom = async () => {
+      setIsLoading(true);
+      setJoinError(null);
+
+      if (roomId.startsWith('LOC') || isLocalFallback) {
+        setIsLocalFallback(true);
+        const cached = localStorage.getItem('local_room_' + roomId);
+        if (cached) {
+          try {
+            setRoomState(JSON.parse(cached));
+          } catch (_) {}
+        } else {
+          const mockState: LobbyState = {
+            roomId: roomId,
+            creatorId: playerId,
+            players: [
+              { id: playerId, name: playerName, avatar: playerAvatar, score: 0, isReady: true, mistakes: 0 },
+              { id: 'bot_player', name: 'Hangy Bot 🤖', avatar: '🤖', isReady: true, score: 0, mistakes: 0 }
+            ],
+            status: 'waiting',
+            secretWord: '',
+            category: '',
+            guessedLetters: [],
+            maxGuesses: 6,
+            turnPlayerId: playerId,
+            chatLog: [
+              {
+                id: 'system_welcome',
+                playerId: 'system',
+                playerName: 'SYSTEM',
+                text: 'System: Local offline sandbox initiated. Share code or play against Hangy Bot!',
+                timestamp: Date.now()
+              }
+            ],
+            emojiReactions: {}
+          };
+          setRoomState(mockState);
+          try {
+            localStorage.setItem('local_room_' + roomId, JSON.stringify(mockState));
+          } catch (_) {}
+        }
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const response = await fetch(`/api/multiplayer/room/${roomId}/join`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ playerId, playerName, avatar: playerAvatar })
         });
-        const data = await response.json();
+        const rawText = await response.text();
+        const data = rawText ? JSON.parse(rawText) : {};
         if (response.ok) {
           triggerAchievement('mp2'); // Join room
           setJoinError(null);
+          setIsLocalFallback(false);
         } else {
-          setJoinError(data.error || 'Failed to join room.');
-          setRoomId('');
-          return;
+          throw new Error(data.error || 'Failed to join room.');
         }
       } catch (e) {
-        setJoinError('Network error joining lobby.');
-        setRoomId('');
+        console.warn('Backend room join failed. Transitioning to local offline sandbox:', e);
+        setIsLocalFallback(true);
+        const mockState: LobbyState = {
+          roomId: roomId,
+          creatorId: playerId,
+          players: [
+            { id: playerId, name: playerName, avatar: playerAvatar, score: 0, isReady: true, mistakes: 0 },
+            { id: 'bot_player', name: 'Hangy Bot 🤖', avatar: '🤖', isReady: true, score: 0, mistakes: 0 }
+          ],
+          status: 'waiting',
+          secretWord: '',
+          category: '',
+          guessedLetters: [],
+          maxGuesses: 6,
+          turnPlayerId: playerId,
+          chatLog: [
+            {
+              id: 'system_welcome',
+              playerId: 'system',
+              playerName: 'SYSTEM',
+              text: 'System: Local offline sandbox initiated. Share code or play against Hangy Bot!',
+              timestamp: Date.now()
+            }
+          ],
+          emojiReactions: {}
+        };
+        setRoomState(mockState);
+        try {
+          localStorage.setItem('local_room_' + roomId, JSON.stringify(mockState));
+        } catch (_) {}
+        setIsLoading(false);
         return;
+      } finally {
+        setIsLoading(false);
       }
 
       // Hook up SSE EventSource
@@ -80,9 +224,7 @@ export default function MultiplayerLobby({
         try {
           const roomData: LobbyState = JSON.parse(event.data);
           
-          // Sound indicators based on state changes
           if (roomState) {
-            // Check if someone guessed a new letter
             if (roomData.guessedLetters.length > roomState.guessedLetters.length) {
               const lastGuess = roomData.guessedLetters[roomData.guessedLetters.length - 1];
               const isCorrect = roomData.secretWord.includes(lastGuess);
@@ -92,12 +234,11 @@ export default function MultiplayerLobby({
                 playWrongSound();
               }
             }
-            // Check if game status flipped to ended (victory sound!)
             if (roomData.status === 'ended' && roomState.status === 'playing') {
               if (roomData.winnerId) {
                 playVictorySound();
                 if (roomData.winnerId === playerId) {
-                  triggerAchievement('mp3'); // Win multiplayer duel
+                  triggerAchievement('mp3');
                 }
               }
             }
@@ -122,7 +263,7 @@ export default function MultiplayerLobby({
         sseRef.current = null;
       }
     };
-  }, [roomId]);
+  }, [roomId, isLocalFallback]);
 
   // Auto scroll chat to bottom
   useEffect(() => {
@@ -137,19 +278,58 @@ export default function MultiplayerLobby({
   // Create Room handler
   const handleCreateRoom = async () => {
     playClickSound();
+    setIsLoading(true);
+    setJoinError(null);
     try {
       const response = await fetch('/api/multiplayer/room/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ creatorId: playerId, creatorName: playerName, avatar: playerAvatar })
       });
-      const data = await response.json();
+      const rawText = await response.text();
+      const data = rawText ? JSON.parse(rawText) : {};
       if (response.ok && data.roomId) {
         triggerAchievement('mp1'); // Create room
+        setIsLocalFallback(false);
         setRoomId(data.roomId);
+      } else {
+        throw new Error(data.error || 'Failed to create room server-side.');
       }
     } catch (e) {
-      setJoinError('Failed to create room server-side.');
+      console.warn('Backend room creation failed. Falling back to local offline sandbox:', e);
+      const mockCode = 'LOC' + Math.floor(100 + Math.random() * 900);
+      setIsLocalFallback(true);
+      const mockState: LobbyState = {
+        roomId: mockCode,
+        creatorId: playerId,
+        players: [
+          { id: playerId, name: playerName, avatar: playerAvatar, score: 0, isReady: true, mistakes: 0 },
+          { id: 'bot_player', name: 'Hangy Bot 🤖', avatar: '🤖', isReady: true, score: 0, mistakes: 0 }
+        ],
+        status: 'waiting',
+        secretWord: '',
+        category: '',
+        guessedLetters: [],
+        maxGuesses: 6,
+        turnPlayerId: playerId,
+        chatLog: [
+          {
+            id: 'system_welcome',
+            playerId: 'system',
+            playerName: 'SYSTEM',
+            text: 'System: Local offline sandbox initiated. Share code or play against Hangy Bot!',
+            timestamp: Date.now()
+          }
+        ],
+        emojiReactions: {}
+      };
+      setRoomState(mockState);
+      setRoomId(mockCode);
+      try {
+        localStorage.setItem('local_room_' + mockCode, JSON.stringify(mockState));
+      } catch (_) {}
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -188,6 +368,24 @@ export default function MultiplayerLobby({
       return;
     }
 
+    if (isLocalFallback) {
+      const nextState: LobbyState = {
+        ...roomState!,
+        status: 'playing',
+        secretWord: word,
+        category: customCategory || 'Custom Challenge',
+        guessedLetters: [],
+        winnerId: undefined,
+        players: roomState!.players.map(p => ({ ...p, mistakes: 0 }))
+      };
+      setRoomState(nextState);
+      setCustomWord('');
+      try {
+        localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+      } catch (_) {}
+      return;
+    }
+
     try {
       const response = await fetch(`/api/multiplayer/room/${roomId}/start`, {
         method: 'POST',
@@ -205,6 +403,69 @@ export default function MultiplayerLobby({
   // Post Guess action
   const handleGuess = async (letter: string) => {
     if (!roomState || roomState.status !== 'playing') return;
+
+    if (isLocalFallback) {
+      playClickSound();
+      const isCorrect = roomState.secretWord.includes(letter);
+      if (isCorrect) {
+        playCorrectSound();
+      } else {
+        playWrongSound();
+      }
+      const nextLetters = [...roomState.guessedLetters, letter];
+      
+      let mistakes = 0;
+      nextLetters.forEach(l => {
+        if (!roomState.secretWord.includes(l)) mistakes++;
+      });
+
+      const isWon = [...roomState.secretWord].every(char => nextLetters.includes(char));
+      const isLost = mistakes >= roomState.maxGuesses;
+
+      let status = roomState.status;
+      let winnerId = roomState.winnerId;
+
+      if (isWon) {
+        status = 'ended';
+        winnerId = playerId;
+        playVictorySound();
+        triggerAchievement('mp3');
+      } else if (isLost) {
+        status = 'ended';
+        winnerId = 'bot_player';
+      }
+
+      const nextState: LobbyState = {
+        ...roomState,
+        guessedLetters: nextLetters,
+        status,
+        winnerId,
+        players: roomState.players.map(p => {
+          if (p.id === playerId) {
+            return { ...p, score: isWon ? p.score + 100 : p.score, mistakes };
+          }
+          return p;
+        })
+      };
+
+      setRoomState(nextState);
+      try {
+        localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+      } catch (_) {}
+
+      if (status === 'playing') {
+        setTimeout(() => {
+          const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          const remaining = [...alphabet].filter(l => !nextState.guessedLetters.includes(l));
+          if (remaining.length > 0) {
+            const botGuess = remaining[Math.floor(Math.random() * remaining.length)];
+            simulateBotGuess(botGuess);
+          }
+        }, 1500);
+      }
+      return;
+    }
+
     try {
       await fetch(`/api/multiplayer/room/${roomId}/guess`, {
         method: 'POST',
@@ -220,6 +481,21 @@ export default function MultiplayerLobby({
   // Post Emoji Reaction
   const handleEmojiReact = async (emoji: string) => {
     playClickSound();
+    if (isLocalFallback) {
+      const nextState = {
+        ...roomState!,
+        emojiReactions: {
+          ...roomState!.emojiReactions,
+          [playerId]: { emoji, timestamp: Date.now() }
+        }
+      };
+      setRoomState(nextState);
+      try {
+        localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+      } catch (_) {}
+      return;
+    }
+
     try {
       await fetch(`/api/multiplayer/room/${roomId}/emoji`, {
         method: 'POST',
@@ -240,6 +516,39 @@ export default function MultiplayerLobby({
     const textToSend = chatText.trim();
     setChatText('');
 
+    if (isLocalFallback) {
+      const newChat = {
+        id: 'chat_' + Date.now(),
+        playerId,
+        playerName,
+        text: textToSend,
+        timestamp: Date.now()
+      };
+      const nextState = {
+        ...roomState!,
+        chatLog: [...roomState!.chatLog, newChat]
+      };
+      setRoomState(nextState);
+      try {
+        localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+      } catch (_) {}
+
+      setTimeout(() => {
+        const botChat = {
+          id: 'bot_chat_' + Date.now(),
+          playerId: 'bot_player',
+          playerName: 'Hangy Bot 🤖',
+          text: getBotReply(textToSend),
+          timestamp: Date.now()
+        };
+        setRoomState(prev => prev ? {
+          ...prev,
+          chatLog: [...prev.chatLog, botChat]
+        } : null);
+      }, 1000);
+      return;
+    }
+
     try {
       await fetch(`/api/multiplayer/room/${roomId}/chat`, {
         method: 'POST',
@@ -255,12 +564,28 @@ export default function MultiplayerLobby({
   // Post reset game (by host)
   const handleResetGame = async () => {
     playClickSound();
+    if (isLocalFallback) {
+      const nextState: LobbyState = {
+        ...roomState!,
+        status: 'waiting',
+        secretWord: '',
+        guessedLetters: [],
+        winnerId: undefined,
+        players: roomState!.players.map(p => ({ ...p, mistakes: 0 }))
+      };
+      setRoomState(nextState);
+      try {
+        localStorage.setItem('local_room_' + roomId, JSON.stringify(nextState));
+      } catch (_) {}
+      return;
+    }
+
     try {
       await fetch(`/api/multiplayer/room/${roomId}/reset`, {
         method: 'POST'
       });
     } catch (e) {
-      console.error('Failed to reset', e);
+      console.error('Failed to reset game', e);
     }
   };
 
@@ -288,10 +613,22 @@ export default function MultiplayerLobby({
         {/* Create Lobby block */}
         <button
           onClick={handleCreateRoom}
-          className="w-full py-3.5 bg-[#ff3a3a] hover:bg-[#ff5252] text-white font-black text-sm uppercase tracking-wider rounded-2xl border-3 border-[#121212] shadow-[4px_4px_0px_#121212] hover:scale-[1.03] active:scale-[0.98] active:translate-y-[2px] active:shadow-[2px_2px_0px_#121212] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          disabled={isLoading}
+          className={`w-full py-3.5 bg-[#ff3a3a] hover:bg-[#ff5252] text-white font-black text-sm uppercase tracking-wider rounded-2xl border-3 border-[#121212] shadow-[4px_4px_0px_#121212] hover:scale-[1.03] active:scale-[0.98] active:translate-y-[2px] active:shadow-[2px_2px_0px_#121212] transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            isLoading ? 'opacity-50 cursor-not-allowed' : ''
+          }`}
         >
-          <Sparkles className="w-4 h-4 animate-spin-slow text-yellow-300" />
-          Create New Room
+          {isLoading ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              Processing...
+            </>
+          ) : (
+            <>
+              <Sparkles className="w-4 h-4 animate-spin-slow text-yellow-300" />
+              Create New Room
+            </>
+          )}
         </button>
 
         <div className="relative flex py-2 items-center">
@@ -314,10 +651,19 @@ export default function MultiplayerLobby({
             />
             <button
               onClick={handleJoinByCode}
-              className="px-5 bg-[#006699] hover:bg-[#007fbf] text-white font-black text-xs uppercase tracking-wider rounded-xl border-2 border-[#121212] shadow-[2px_2px_0px_#121212] active:translate-y-[1px] active:shadow-[1px_1px_0px_#121212] transition-all flex items-center justify-center gap-1 cursor-pointer"
+              disabled={isLoading}
+              className={`px-5 bg-[#006699] hover:bg-[#007fbf] text-white font-black text-xs uppercase tracking-wider rounded-xl border-2 border-[#121212] shadow-[2px_2px_0px_#121212] active:translate-y-[1px] active:shadow-[1px_1px_0px_#121212] transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                isLoading ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
             >
-              <Key className="w-4 h-4" />
-              Join
+              {isLoading ? (
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <Key className="w-4 h-4" />
+                  Join
+                </>
+              )}
             </button>
           </div>
         </div>

@@ -199,7 +199,7 @@ export default function CosmeticShop({
           <Sparkles className="w-4 h-4 text-purple-500" />
           Premium Avatars
         </h3>
-        <div className="grid grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
           {SHOP_AVATARS.map((av) => {
             const isOwned = unlockedAvatars.includes(av.emoji);
             const isActive = activeAvatar === av.emoji;

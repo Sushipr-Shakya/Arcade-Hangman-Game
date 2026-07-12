@@ -5,6 +5,8 @@ import AboutUs from './pages/AboutUs';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsAndConditions from './pages/TermsAndConditions';
 import ContactUs from './pages/ContactUs';
+import NotFound from './pages/NotFound';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Scroll to top on navigation helper
 function ScrollToTop() {
@@ -19,6 +21,20 @@ function ScrollToTop() {
 
 export default function App() {
   useEffect(() => {
+    // Persistent Session Hydration verification on App Mount
+    try {
+      const activeUser = sessionStorage.getItem('hangy_active_session');
+      if (activeUser) {
+        const raw = localStorage.getItem(`hangy_user_${activeUser}`);
+        if (raw) {
+          const profile = JSON.parse(raw);
+          console.log(`[App Mount Hydration] Loaded persistent session for user: ${activeUser}`, profile);
+        }
+      }
+    } catch (e) {
+      console.error('[App Mount Hydration] Failed to verify persistent session:', e);
+    }
+
     // Purge legacy hardcoded keys to prevent cross-account contamination
     const legacyKeys = [
       'playtimeStats',
@@ -41,15 +57,18 @@ export default function App() {
   }, []);
 
   return (
-    <Router>
-      <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<AboutUs />} />
-        <Route path="/privacy" element={<PrivacyPolicy />} />
-        <Route path="/terms" element={<TermsAndConditions />} />
-        <Route path="/contact" element={<ContactUs />} />
-      </Routes>
-    </Router>
+    <ErrorBoundary>
+      <Router>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsAndConditions />} />
+          <Route path="/contact" element={<ContactUs />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Router>
+    </ErrorBoundary>
   );
 }

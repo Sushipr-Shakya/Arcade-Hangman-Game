@@ -29,7 +29,8 @@ import MultiplayerLobby from '../components/MultiplayerLobby';
 
 import { AuthService, UserSession, FrontendCustomWordList } from '../utils/authService';
 import { THEMES } from '../components/CosmeticShop';
-import { getUserStats, saveUserStats } from '../utils/statsManager';
+import { getUserStats, saveUserStats, normalizeUsername } from '../utils/statsManager';
+import { saveUserStatsToCloud, saveUserDataToCloud } from '../services/backendApi';
 
 const AVATARS = ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖'];
 
@@ -53,36 +54,128 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
 
   // 1. Core Profile & Achievement State
   const [stats, setStats] = useState<UserStats>(() => {
+    if (activeSession && activeSession.stats) {
+      return activeSession.stats;
+    }
     const pId = activeSession?.id;
     return getUserStats(pId || 'guest');
   });
 
-  const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(getUnlockedAchievements());
-
-
+  const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(() => {
+    if (activeSession && activeSession.unlockedAchievements) {
+      return activeSession.unlockedAchievements;
+    }
+    return getUnlockedAchievements();
+  });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeToast, setActiveToast] = useState<Achievement | null>(null);
   
   const [unlockedAvatars, setUnlockedAvatars] = useState<string[]>(() => {
+    if (activeSession?.profile?.unlockedAvatars) {
+      return activeSession.profile.unlockedAvatars;
+    }
     const pId = getActivePlayerId();
     const cached = localStorage.getItem(`arcade_unlocked_avatars_${pId}`);
-    if (cached) return JSON.parse(cached);
+    if (cached) {
+      try {
+        return JSON.parse(cached) || ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖'];
+      } catch (e) {
+        console.error('Failed to parse unlocked avatars', e);
+      }
+    }
     return ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖'];
   });
+
   const [unlockedThemes, setUnlockedThemes] = useState<string[]>(() => {
+    if (activeSession?.profile?.unlockedThemes) {
+      return activeSession.profile.unlockedThemes;
+    }
     const pId = getActivePlayerId();
     const cached = localStorage.getItem(`arcade_unlocked_themes_${pId}`);
-    if (cached) return JSON.parse(cached);
+    if (cached) {
+      try {
+        return JSON.parse(cached) || ['classic'];
+      } catch (e) {
+        console.error('Failed to parse unlocked themes', e);
+      }
+    }
     return ['classic'];
   });
+
   const [activeAvatar, setActiveAvatar] = useState<string>(() => {
+    if (activeSession?.profile?.avatar) {
+      return activeSession.profile.avatar;
+    }
     const pId = getActivePlayerId();
     return localStorage.getItem(`arcade_active_avatar_${pId}`) || '🎮';
   });
+
   const [activeTheme, setActiveTheme] = useState<string>(() => {
+    if (activeSession?.profile?.theme) {
+      return activeSession.profile.theme;
+    }
     const pId = getActivePlayerId();
     return localStorage.getItem(`arcade_active_theme_${pId}`) || 'classic';
+  });
+
+  // 2. Active Mode State
+  // 'home' | 'classic-selection' | 'playing-classic' | 'playing-time-attack' | 'playing-daily' | 'multiplayer' | 'custom-challenge'
+  const [activeView, setActiveView] = useState<string>('home');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  // 3. Game Loop State
+  const [secretWord, setSecretWord] = useState('');
+  const [category, setCategory] = useState('');
+  const [hint, setHint] = useState('');
+  const [showHint, setShowHint] = useState(false);
+  const [guessedLetters, setGuessedLetters] = useState<string[]>([]);
+  const [mistakes, setMistakes] = useState(0);
+  const [gameStatus, setGameStatus] = useState<'idle' | 'playing' | 'won' | 'lost'>('idle');
+  const [startTime, setStartTime] = useState(0);
+
+  // Post game details
+  const [showEduPopup, setShowEduPopup] = useState(false);
+  const [coinsReward, setCoinsReward] = useState(0);
+  const [xpReward, setXpReward] = useState(0);
+
+  // 4. Time Attack State
+  const [timeAttackSeconds, setTimeAttackSeconds] = useState(60);
+  const [timeAttackScore, setTimeAttackScore] = useState(0);
+  const [timeAttackSolves, setTimeAttackSolves] = useState(0);
+  const [timeAttackMultiplier, setTimeAttackMultiplier] = useState(1);
+
+  // 5. Referral/Challenge creation state
+  const [refWord, setRefWord] = useState('');
+  const [refHint, setRefHint] = useState('');
+  const [refCategory, setRefCategory] = useState('Friend Challenge');
+  const [challengeLink, setChallengeLink] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [customGameData, setCustomGameData] = useState<{ word: string; category: string; hint: string } | null>(null);
+
+  // 6. Multiplayer initial roomId state
+  const [initialRoomId, setInitialRoomId] = useState<string | null>(null);
+
+  // 7. Temporary Player Name & Avatar state (for multiplayer and logs)
+  const [playerName, setPlayerName] = useState(() => {
+    if (activeSession?.profile?.nickname) {
+      return activeSession.profile.nickname;
+    }
+    const pId = getActivePlayerId();
+    return localStorage.getItem(`arcade_player_name_${pId}`) || `Player_${Math.floor(100 + Math.random() * 900)}`;
+  });
+  const [playerAvatar, setPlayerAvatar] = useState(() => {
+    if (activeSession?.profile?.avatar) {
+      return activeSession.profile.avatar;
+    }
+    const pId = getActivePlayerId();
+    return localStorage.getItem(`arcade_player_avatar_${pId}`) || '🕹️';
+  });
+  const [playerId] = useState(() => {
+    if (activeSession?.id) {
+      return activeSession.id;
+    }
+    return getActivePlayerId();
   });
 
   // Keep state sync on session loading and handle clean reset on logout
@@ -93,23 +186,11 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
     const expectedOwnerId = pId || 'guest';
 
     if (activeSession) {
-      // 1. Fetch user-specific stats
-      const userStats = getUserStats(pId!);
-      setStats(userStats);
+      // 1. Fetch user-specific stats from session
+      setStats(activeSession.stats || getUserStats(pId!));
 
-      // 2. Fetch user-specific achievements
-      const userAchievementsKey = `arcadeHangmanAchievements_${pId}`;
-      const cachedAchievements = localStorage.getItem(userAchievementsKey);
-      if (cachedAchievements) {
-        try {
-          setUnlockedAchievements(JSON.parse(cachedAchievements));
-        } catch (_) {
-          setUnlockedAchievements([]);
-        }
-      } else {
-        setUnlockedAchievements([]);
-        localStorage.setItem(userAchievementsKey, JSON.stringify([]));
-      }
+      // 2. Fetch user-specific achievements from session
+      setUnlockedAchievements(activeSession.unlockedAchievements || []);
 
       if (activeSession.profile) {
         if (activeSession.profile.avatar) {
@@ -180,12 +261,106 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
       setActiveTheme(cachedTheme);
       setPlayerAvatar(cachedAvatar);
       setPlayerName(cachedName);
-      setUnlockedAvatars(cachedAvatars ? JSON.parse(cachedAvatars) : ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖']);
-      setUnlockedThemes(cachedThemes ? JSON.parse(cachedThemes) : ['classic']);
+      try {
+        setUnlockedAvatars(cachedAvatars ? JSON.parse(cachedAvatars) : ['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖']);
+      } catch (e) {
+        setUnlockedAvatars(['🎮', '👾', '🕹️', '👽', '🍫', '🦁', '🚀', '⭐', '🦖']);
+      }
+      try {
+        setUnlockedThemes(cachedThemes ? JSON.parse(cachedThemes) : ['classic']);
+      } catch (e) {
+        setUnlockedThemes(['classic']);
+      }
     }
 
     isDataLoadedRef.current = true;
   }, [activeSession?.id, activeSession?.username]);
+
+  // Auto-Save user profile and state changes immediately to local storage namespaced key
+  useEffect(() => {
+    if (activeSession && stats) {
+      const updatedProfile: UserSession = {
+        ...activeSession,
+        stats: stats,
+        unlockedAchievements: unlockedAchievements,
+        profile: {
+          nickname: playerName,
+          avatar: activeAvatar,
+          theme: activeTheme,
+          unlockedAvatars,
+          unlockedThemes
+        }
+      };
+      try {
+        const norm = normalizeUsername(activeSession.username);
+        localStorage.setItem(`HANGY_PERMA_STORAGE_${norm}`, JSON.stringify(updatedProfile));
+        sessionStorage.setItem('hangy_active_session', norm);
+        saveUserDataToCloud(norm, updatedProfile);
+      } catch (e) {
+        console.error('Failed to auto-save namespaced user profile:', e);
+      }
+    }
+  }, [
+    stats,
+    unlockedAchievements,
+    activeAvatar,
+    activeTheme,
+    unlockedAvatars,
+    unlockedThemes,
+    playerName,
+    activeSession?.username
+  ]);
+
+  // BeforeUnload & VisibilityChange backup for ultimate data loss prevention
+  useEffect(() => {
+    const backupData = () => {
+      if (activeSession && stats) {
+        const updatedProfile: UserSession = {
+          ...activeSession,
+          stats: stats,
+          unlockedAchievements: unlockedAchievements,
+          profile: {
+            nickname: playerName,
+            avatar: activeAvatar,
+            theme: activeTheme,
+            unlockedAvatars,
+            unlockedThemes
+          }
+        };
+        try {
+          const norm = normalizeUsername(activeSession.username);
+          localStorage.setItem(`HANGY_PERMA_STORAGE_${norm}`, JSON.stringify(updatedProfile));
+          sessionStorage.setItem('hangy_active_session', norm);
+          saveUserDataToCloud(norm, updatedProfile);
+        } catch (e) {
+          console.error('[Backup Engine] Failed to save backup:', e);
+        }
+      }
+    };
+
+    window.addEventListener('beforeunload', backupData);
+    
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        backupData();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('beforeunload', backupData);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [
+    activeSession,
+    stats,
+    unlockedAchievements,
+    playerName,
+    activeAvatar,
+    activeTheme,
+    unlockedAvatars,
+    unlockedThemes
+  ]);
 
   // Synchronize helper for wins/losses/purchases
   const handleStatsAndTrophyRefresh = async () => {
@@ -449,7 +624,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
     }
     const randomWordItem = words[Math.floor(Math.random() * words.length)];
     
-    setSecretWord(randomWordItem.word.toUpperCase());
+    setSecretWord(randomWordItem.word.toUpperCase().replace(/\s+/g, ''));
     setCategory(list.name);
     setHint(randomWordItem.hint);
     setShowHint(false);
@@ -465,58 +640,17 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
       return activeSession.customWordLists || [];
     }
     const guestListsRaw = localStorage.getItem('arcade_hangman_guest_lists');
-    return guestListsRaw ? JSON.parse(guestListsRaw) : [];
+    if (guestListsRaw) {
+      try {
+        return JSON.parse(guestListsRaw) || [];
+      } catch (e) {
+        console.error('Failed to parse guest custom word lists', e);
+      }
+    }
+    return [];
   };
 
-  // 2. Active Mode State
-  // 'home' | 'classic-selection' | 'playing-classic' | 'playing-time-attack' | 'playing-daily' | 'multiplayer' | 'custom-challenge'
-  const [activeView, setActiveView] = useState<string>('home');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
-  // 3. Game Loop State
-  const [secretWord, setSecretWord] = useState('');
-  const [category, setCategory] = useState('');
-  const [hint, setHint] = useState('');
-  const [showHint, setShowHint] = useState(false);
-  const [guessedLetters, setGuessedLetters] = useState<string[]>([]);
-  const [mistakes, setMistakes] = useState(0);
-  const [gameStatus, setGameStatus] = useState<'idle' | 'playing' | 'won' | 'lost'>('idle');
-  const [startTime, setStartTime] = useState(0);
-
-  // Post game details
-  const [showEduPopup, setShowEduPopup] = useState(false);
-  const [coinsReward, setCoinsReward] = useState(0);
-  const [xpReward, setXpReward] = useState(0);
-
-  // 4. Time Attack State
-  const [timeAttackSeconds, setTimeAttackSeconds] = useState(60);
-  const [timeAttackScore, setTimeAttackScore] = useState(0);
-  const [timeAttackSolves, setTimeAttackSolves] = useState(0);
-  const [timeAttackMultiplier, setTimeAttackMultiplier] = useState(1);
-
-  // 5. Referral/Challenge creation state
-  const [refWord, setRefWord] = useState('');
-  const [refHint, setRefHint] = useState('');
-  const [refCategory, setRefCategory] = useState('Friend Challenge');
-  const [challengeLink, setChallengeLink] = useState('');
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [customGameData, setCustomGameData] = useState<{ word: string; category: string; hint: string } | null>(null);
-
-  // 6. Multiplayer initial roomId state
-  const [initialRoomId, setInitialRoomId] = useState<string | null>(null);
-
-  // 7. Temporary Player Name & Avatar state (for multiplayer and logs)
-  const [playerName, setPlayerName] = useState(() => {
-    const pId = getActivePlayerId();
-    return localStorage.getItem(`arcade_player_name_${pId}`) || `Player_${Math.floor(100 + Math.random() * 900)}`;
-  });
-  const [playerAvatar, setPlayerAvatar] = useState(() => {
-    const pId = getActivePlayerId();
-    return localStorage.getItem(`arcade_player_avatar_${pId}`) || '🕹️';
-  });
-  const [playerId] = useState(() => {
-    return getActivePlayerId();
-  });
+  // Hooks moved to top of GameWrapper to eliminate Temporal Dead Zone initialization failures
 
   // Save Player Name & Avatar
   const handleSavePlayerDetails = (name: string, av: string) => {
@@ -664,7 +798,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
     if (!list || list.length === 0) return;
     const randomWordItem = list[Math.floor(Math.random() * list.length)];
     
-    setSecretWord(randomWordItem.word.toUpperCase());
+    setSecretWord(randomWordItem.word.toUpperCase().replace(/\s+/g, ''));
     setCategory(catName);
     setHint(randomWordItem.hint);
     setShowHint(false);
@@ -712,7 +846,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
 
   // Launch Custom Challenge (loaded from invite link)
   const startCustomChallenge = (word: string, cat: string, hintText: string) => {
-    setSecretWord(word.toUpperCase());
+    setSecretWord(word.toUpperCase().replace(/\s+/g, ''));
     setCategory(cat);
     setHint(hintText);
     setShowHint(false);
@@ -738,7 +872,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
     const dayIndex = dayOfYear % allWords.length;
     const dailyItem = allWords[dayIndex];
 
-    setSecretWord(dailyItem.word.toUpperCase());
+    setSecretWord(dailyItem.word.toUpperCase().replace(/\s+/g, ''));
     setCategory((dailyItem as any).category || 'Daily Mystery');
     setHint(dailyItem.hint);
     setShowHint(false);
@@ -764,7 +898,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
     const list = WORDS[randomCat];
     const item = list[Math.floor(Math.random() * list.length)];
 
-    setSecretWord(item.word.toUpperCase());
+    setSecretWord(item.word.toUpperCase().replace(/\s+/g, ''));
     setCategory(randomCat);
     setHint(item.hint);
     setShowHint(false);
@@ -806,7 +940,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
     const list = WORDS[randomCat];
     const item = list[Math.floor(Math.random() * list.length)];
 
-    setSecretWord(item.word.toUpperCase());
+    setSecretWord(item.word.toUpperCase().replace(/\s+/g, ''));
     setCategory(randomCat);
     setHint(item.hint);
     setShowHint(false);
@@ -965,7 +1099,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
   const selectedThemeObj = THEMES.find(t => t.id === activeTheme) || THEMES[0];
 
   return (
-    <div className={`min-h-screen ${selectedThemeObj.bodyBg} ${selectedThemeObj.textPrimary} font-sans flex flex-col relative overflow-hidden pb-10`}>
+    <div className={`min-h-screen ${selectedThemeObj.bodyBg} ${selectedThemeObj.textPrimary} font-sans flex flex-col relative overflow-x-hidden overflow-y-auto pb-10`}>
       
       {/* Dynamic Animated background speed lines for high-energy arcade pop! */}
       <div className={`absolute inset-0 opacity-[0.08] pointer-events-none bg-[linear-gradient(to_right,#121212_2px,transparent_2px),linear-gradient(to_bottom,#121212_2px,transparent_2px)] bg-[size:32px_32px] z-0 ${activeTheme !== 'classic' ? 'invert' : ''}`}></div>
@@ -982,7 +1116,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
         <div className={`${selectedThemeObj.cardBg} border-3 ${selectedThemeObj.borderClass} rounded-2xl p-3 sm:p-4 ${selectedThemeObj.shadowClass} flex flex-col sm:flex-row items-center justify-between gap-3 select-none`}>
           
           {/* Level Badge and XP tracker */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#ff3385] to-[#ff3a3a] border-2 border-[#121212] shadow-[2px_2px_0px_#121212] flex flex-col items-center justify-center shrink-0">
               <span className="text-[9px] font-black text-white leading-none uppercase">LVL</span>
               <span className="text-xl font-black text-[#ffeb3b] leading-none mt-0.5">{currentLevelInfo.level}</span>
@@ -1014,7 +1148,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
           </div>
 
           {/* Wallet and Streak Flames */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             {/* Streak flame */}
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-[#121212] shadow-[2px_2px_0px_#121212] ${
               stats.currentStreak > 0 ? 'bg-orange-100' : 'bg-gray-100'
@@ -1398,7 +1532,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 max-h-[350px] overflow-y-auto p-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[350px] overflow-y-auto p-1">
               {Object.keys(WORDS).map((cat) => (
                 <button
                   key={cat}
@@ -1461,7 +1595,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
                     return (
                       <div
                         key={index}
-                        className={`w-9 h-11 sm:w-11 sm:h-13 border-2 border-[#121212] rounded-xl flex items-center justify-center font-black text-xl sm:text-2xl shadow-[2px_2px_0px_#121212] transition-all select-none ${
+                        className={`w-[24px] h-[32px] min-[375px]:w-[32px] min-[375px]:h-[40px] sm:w-11 sm:h-13 border-2 border-[#121212] rounded-xl flex items-center justify-center font-black text-xs min-[375px]:text-lg sm:text-2xl shadow-[2px_2px_0px_#121212] transition-all select-none ${
                           isRevealed 
                             ? 'bg-green-400 text-white animate-[bounce_0.25s_ease-out]' 
                             : 'bg-white text-transparent border-dashed'
@@ -1556,7 +1690,7 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
                   return (
                     <div
                       key={index}
-                      className={`w-9 h-11 sm:w-11 sm:h-13 border-2 border-[#121212] rounded-xl flex items-center justify-center font-black text-xl sm:text-2xl shadow-[2px_2px_0px_#121212] transition-all select-none ${
+                      className={`w-[24px] h-[32px] min-[375px]:w-[32px] min-[375px]:h-[40px] sm:w-11 sm:h-13 border-2 border-[#121212] rounded-xl flex items-center justify-center font-black text-xs min-[375px]:text-lg sm:text-2xl shadow-[2px_2px_0px_#121212] transition-all select-none ${
                         isRevealed 
                           ? 'bg-green-400 text-white' 
                           : 'bg-white text-transparent border-dashed'
@@ -1735,6 +1869,23 @@ export function GameWrapper({ activeSession, setActiveSession }: GameWrapperProp
 
 export default function Home() {
   const [activeSession, setActiveSession] = useState<UserSession | null>(() => AuthService.getSession());
+
+  useEffect(() => {
+    // App Boot / Mount Hydration
+    const activeUser = sessionStorage.getItem('hangy_active_session');
+    if (activeUser) {
+      try {
+        const raw = localStorage.getItem(`hangy_user_${activeUser}`);
+        const userProfile = raw ? JSON.parse(raw) : null;
+        if (userProfile) {
+          setActiveSession(userProfile);
+        }
+      } catch (e) {
+        console.error("App boot hydration failed", e);
+      }
+    }
+  }, []);
+
   return (
     <GameWrapper
       key={activeSession ? activeSession.id : 'guest'}
